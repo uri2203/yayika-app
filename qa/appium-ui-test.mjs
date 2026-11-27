@@ -120,4 +120,6 @@ for (const t of CASES) {
   console.log(`${t.lang}: ${r.ok ? 'PASS' : 'FAIL'} ${r.steps.join(' > ')}${r.error ? ' | ' + r.error : ''}`);
 }
 fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify(results, null, 2));
-console.log(`UI real: ${results.filter((r) => r.ok).length}/${results.length} idiomas OK`);
+const passed = results.filter((r) => r.ok).length;
+console.log(`UI real: ${passed}/${results.length} idiomas OK`);
+if (passed !== results.length) process.exit(1);
