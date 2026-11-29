@@ -50,6 +50,15 @@ async function find(session, using, value, timeoutMs = 20000) {
   return null;
 }
 
+async function dumpDebug(session, lang) {
+  try {
+    const src = await req('GET', `/session/${session}/source`);
+    fs.writeFileSync(path.join(OUT, `${lang}-debug-source.xml`), typeof src === 'string' ? src : JSON.stringify(src));
+    const shot = await req('GET', `/session/${session}/screenshot`);
+    fs.writeFileSync(path.join(OUT, `${lang}-debug.png`), Buffer.from(String(shot), 'base64'));
+  } catch {}
+}
+
 async function runCase(test) {
   let session;
   const result = { lang: test.lang, locale: test.locale, ok: false, steps: [] };
@@ -76,15 +85,15 @@ async function runCase(test) {
     if (!session) throw new Error('No sessionId: ' + JSON.stringify(created).slice(0, 300));
     result.steps.push('session');
 
-    await sleep(4000);
+    await sleep(10000);
     // Dismiss Android system dialogs that can cover the app on slow emulators.
     for (const label of ['Wait', 'Got it', 'OK']) {
       const btn = await find(session, 'xpath', `//*[@text='${label}']`, 1500);
       if (btn) { try { await req('POST', `/session/${session}/element/${btn}/click`, {}); } catch {} }
     }
     await sleep(1500);
-    const emailEl = await find(session, 'xpath', '//android.widget.EditText[1]', 30000);
-    if (!emailEl) throw new Error('No apareció el campo email');
+    const emailEl = await find(session, 'xpath', '//android.widget.EditText[1]', 60000);
+    if (!emailEl) { await dumpDebug(session, test.lang); throw new Error('No apareció el campo email'); }
     await req('POST', `/session/${session}/element/${emailEl}/value`, { text: EMAIL });
     const passEl = await find(session, 'xpath', '//android.widget.EditText[2]', 10000);
     if (!passEl) throw new Error('No apareció el campo password');
