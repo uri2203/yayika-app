@@ -53,6 +53,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: 'yes'
+          ANDROID_ADB_EXEC_TIMEOUT: '300000'
         with:
           api-level: 35
           target: google_apis
