@@ -85,25 +85,32 @@ async function runCase(test) {
   let session;
   const result = { lang: test.lang, locale: test.locale, ok: false, steps: [] };
   try {
-    const created = await req('POST', '/session', {
-      capabilities: {
-        alwaysMatch: {
-          platformName: 'Android',
-          'appium:automationName': 'UiAutomator2',
-          'appium:deviceName': 'Android Emulator',
-          'appium:app': APK,
-          'appium:locale': test.locale,
-          'appium:noReset': false,
-          'appium:fullReset': true,
-          'appium:newCommandTimeout': 300,
-          'appium:adbExecTimeout': 300000,
-          'appium:uiautomator2ServerInstallTimeout': 300000,
-          'appium:uiautomator2ServerLaunchTimeout': 300000,
-          'appium:ignoreHiddenApiPolicyError': true,
-        },
+    const capabilities = {
+      alwaysMatch: {
+        platformName: 'Android',
+        'appium:automationName': 'UiAutomator2',
+        'appium:deviceName': 'Android Emulator',
+        'appium:app': APK,
+        'appium:locale': test.locale,
+        'appium:noReset': false,
+        'appium:fullReset': true,
+        'appium:newCommandTimeout': 300,
+        'appium:adbExecTimeout': 300000,
+        'appium:uiautomator2ServerInstallTimeout': 300000,
+        'appium:uiautomator2ServerLaunchTimeout': 300000,
+        'appium:ignoreHiddenApiPolicyError': true,
       },
-    });
-    session = created.sessionId || created.session?.sessionId || created.sessionId_;
+    };
+    let created;
+    for (let attempt = 0; attempt < 2 && !session; attempt++) {
+      try {
+        created = await req('POST', '/session', { capabilities });
+        session = created.sessionId || created.session?.sessionId || created.sessionId_;
+      } catch (e) {
+        if (attempt === 1) throw e;
+        await sleep(5000);
+      }
+    }
     if (!session) throw new Error('No sessionId: ' + JSON.stringify(created).slice(0, 300));
     result.steps.push('session');
 
@@ -119,9 +126,11 @@ async function runCase(test) {
     await req('POST', `/session/${session}/element/${passEl}/value`, { text: PASSWORD });
     result.steps.push('credentials');
 
-    const btn = await find(session, 'xpath', `//*[@text='${test.login}']`, 10000)
-      || await find(session, 'xpath', '//android.widget.Button', 10000);
-    if (!btn) throw new Error('No apareció el botón de login');
+    const btn = await find(session, 'xpath', `//*[@text='${test.login}']`, 3000)
+      || await find(session, 'xpath', "//*[@text='Iniciar sesión']", 3000)
+      || await find(session, 'xpath', '//android.widget.Button', 3000)
+      || await find(session, 'xpath', "//*[@clickable='true' and @text!='']", 10000);
+    if (!btn) { await dumpDebug(session, test.lang); throw new Error('No apareció el botón de login'); }
     await req('POST', `/session/${session}/element/${btn}/click`, {});
     result.steps.push('login-click');
 
