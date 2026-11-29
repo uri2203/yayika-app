@@ -66,13 +66,9 @@ async function runCase(test) {
           'appium:fullReset': true,
           'appium:newCommandTimeout': 300,
           'appium:adbExecTimeout': 300000,
-          'adbExecTimeout': 300000,
           'appium:uiautomator2ServerInstallTimeout': 300000,
-          'uiautomator2ServerInstallTimeout': 300000,
           'appium:uiautomator2ServerLaunchTimeout': 300000,
-          'uiautomator2ServerLaunchTimeout': 300000,
           'appium:ignoreHiddenApiPolicyError': true,
-          'ignoreHiddenApiPolicyError': true,
         },
       },
     });
