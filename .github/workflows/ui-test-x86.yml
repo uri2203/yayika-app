@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   ui:
-    runs-on: ubuntu-latest-8-cores
+    runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -41,6 +41,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           sudo gpasswd -a $USER kvm || true
+          ls -l /dev/kvm || true
 
       - name: Download APK artifact
         env:
