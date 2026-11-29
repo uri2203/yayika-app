@@ -50,6 +50,28 @@ async function find(session, using, value, timeoutMs = 20000) {
   return null;
 }
 
+async function dismissDialogs(session) {
+  for (let pass = 0; pass < 5; pass++) {
+    let clicked = false;
+    let buttons = [];
+    try {
+      buttons = await req('POST', `/session/${session}/elements`, { using: 'xpath', value: '//android.widget.Button' });
+    } catch {}
+    for (const b of buttons || []) {
+      const id = elId(b);
+      if (!id) continue;
+      let text = '';
+      try { text = String(await req('GET', `/session/${session}/element/${id}/text`)); } catch {}
+      if (/allow|wait|got it|^ok$/i.test(text)) {
+        try { await req('POST', `/session/${session}/element/${id}/click`, {}); clicked = true; } catch {}
+        await sleep(800);
+        break;
+      }
+    }
+    if (!clicked) break;
+  }
+}
+
 async function dumpDebug(session, lang) {
   try {
     const src = await req('GET', `/session/${session}/source`);
@@ -86,12 +108,9 @@ async function runCase(test) {
     result.steps.push('session');
 
     await sleep(10000);
-    // Dismiss Android system dialogs that can cover the app on slow emulators.
-    for (const label of ['Wait', 'Got it', 'OK']) {
-      const btn = await find(session, 'xpath', `//*[@text='${label}']`, 1500);
-      if (btn) { try { await req('POST', `/session/${session}/element/${btn}/click`, {}); } catch {} }
-    }
-    await sleep(1500);
+    // Dismiss Android permission / system dialogs that cover the login form.
+    await dismissDialogs(session);
+    await sleep(2000);
     const emailEl = await find(session, 'xpath', '//android.widget.EditText[1]', 60000);
     if (!emailEl) { await dumpDebug(session, test.lang); throw new Error('No apareció el campo email'); }
     await req('POST', `/session/${session}/element/${emailEl}/value`, { text: EMAIL });
