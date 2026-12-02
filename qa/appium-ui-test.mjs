@@ -63,7 +63,8 @@ async function dismissDialogs(session) {
       if (!id) continue;
       let text = '';
       try { text = String(await req('GET', `/session/${session}/element/${id}/text`)); } catch {}
-      if (/allow|wait|got it|^ok$/i.test(text)) {
+      const acceptLabels = ['Allow', 'Entendido', 'Permitir', 'Autoriser', 'Zulassen', 'Wait', 'Got it', 'OK'];
+      if (acceptLabels.includes(text.trim())) {
         try { await req('POST', `/session/${session}/element/${id}/click`, {}); clicked = true; } catch {}
         await sleep(800);
         break;
