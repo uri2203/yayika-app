@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Relanzamiento con el APK que respeta el idioma del dispositivo.
 /**
  * Prueba REAL de UI de la app Yayika en Android (Appium + UiAutomator2).
  * Para cada idioma: instala el APK, hace login con la cuenta de prueba,
