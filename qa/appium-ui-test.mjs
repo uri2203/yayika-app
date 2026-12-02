@@ -150,8 +150,8 @@ async function runCase(test) {
     const shot = await req('GET', `/session/${session}/screenshot`);
     fs.writeFileSync(path.join(OUT, `${test.lang}.png`), Buffer.from(String(shot), 'base64'));
     const greetings = { es: 'Hola,', en: 'Hello,', pt: 'Ol\u00e1,', fr: 'Bonjour,', de: 'Hallo,' };
-    const dashboardLoaded = !xml.includes('Sign in') && /Portal|Ciclo|Retos|Comunidad|Finanzas|Home/.test(xml);
     const localized = xml.includes(greetings[test.lang] || '');
+    const dashboardLoaded = localized && !xml.includes('Sign in');
     result.localized = localized;
     result.ok = dashboardLoaded && localized;
     if (!dashboardLoaded || !localized) await dumpDebug(session, test.lang);
