@@ -17,11 +17,11 @@ const EMAIL = process.env.YAYIKA_TEST_EMAIL || 'test@yayika.com';
 const PASSWORD = process.env.YAYIKA_TEST_PASSWORD || 'Yayika2026';
 
 const CASES = [
-  { lang: 'es', locale: 'es_ES', login: 'Iniciar sesión' },
-  { lang: 'en', locale: 'en_US', login: 'Sign in' },
-  { lang: 'pt', locale: 'pt_BR', login: 'Entrar' },
-  { lang: 'fr', locale: 'fr_FR', login: 'Se connecter' },
-  { lang: 'de', locale: 'de_DE', login: 'Anmelden' },
+  { lang: 'es', locale: 'ES', login: 'Iniciar sesión' },
+  { lang: 'en', locale: 'US', login: 'Sign in' },
+  { lang: 'pt', locale: 'BR', login: 'Entrar' },
+  { lang: 'fr', locale: 'FR', login: 'Se connecter' },
+  { lang: 'de', locale: 'DE', login: 'Anmelden' },
 ];
 
 async function req(method, urlPath, body) {
