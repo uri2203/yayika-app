@@ -93,6 +93,7 @@ async function runCase(test) {
         'appium:deviceName': 'Android Emulator',
         'appium:app': APK,
         'appium:locale': test.locale,
+        'appium:language': test.lang,
         'appium:noReset': false,
         'appium:fullReset': true,
         'appium:newCommandTimeout': 300,
@@ -127,10 +128,10 @@ async function runCase(test) {
     await req('POST', `/session/${session}/element/${passEl}/value`, { text: PASSWORD });
     result.steps.push('credentials');
 
-    const btn = await find(session, 'xpath', `//*[@text='${test.login}']`, 3000)
+    const btn = await find(session, 'xpath', "//*[@text='Sign in']", 3000)
+      || await find(session, 'xpath', `//*[@text='${test.login}']`, 3000)
       || await find(session, 'xpath', "//*[@text='Iniciar sesión']", 3000)
-      || await find(session, 'xpath', '//android.widget.Button', 3000)
-      || await find(session, 'xpath', "//*[@clickable='true' and @text!='']", 10000);
+      || await find(session, 'xpath', '//android.widget.Button', 3000);
     if (!btn) { await dumpDebug(session, test.lang); throw new Error('No apareció el botón de login'); }
     await req('POST', `/session/${session}/element/${btn}/click`, {});
     result.steps.push('login-click');
@@ -142,10 +143,11 @@ async function runCase(test) {
     const shot = await req('GET', `/session/${session}/screenshot`);
     fs.writeFileSync(path.join(OUT, `${test.lang}.png`), Buffer.from(String(shot), 'base64'));
     const greetings = { es: 'Hola,', en: 'Hello,', pt: 'Ol\u00e1,', fr: 'Bonjour,', de: 'Hallo,' };
-    const dashboardLoaded = /Yayika|Inicio|Home|Portal/i.test(xml);
+    const dashboardLoaded = !xml.includes('Sign in') && /Portal|Ciclo|Retos|Comunidad|Finanzas|Home/.test(xml);
     const localized = xml.includes(greetings[test.lang] || '');
     result.localized = localized;
     result.ok = dashboardLoaded && localized;
+    if (!dashboardLoaded || !localized) await dumpDebug(session, test.lang);
     result.steps.push(dashboardLoaded ? 'dashboard-ok' : 'dashboard-unknown');
     result.steps.push(localized ? 'idioma-ok' : 'idioma-fallback');
   } catch (e) {
