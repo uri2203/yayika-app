@@ -63,7 +63,7 @@ async function dismissDialogs(session) {
       if (!id) continue;
       let text = '';
       try { text = String(await req('GET', `/session/${session}/element/${id}/text`)); } catch {}
-      const acceptLabels = ['Allow', 'Entendido', 'Permitir', 'Autoriser', 'Zulassen', 'Wait', 'Got it', 'OK'];
+      const acceptLabels = ['Allow', 'Entendido', 'Permitir', 'Autoriser', 'Zulassen', 'Wait', 'Esperar', 'Got it', 'OK'];
       if (acceptLabels.includes(text.trim())) {
         try { await req('POST', `/session/${session}/element/${id}/click`, {}); clicked = true; } catch {}
         await sleep(800);
@@ -121,9 +121,15 @@ async function runCase(test) {
     // Dismiss Android permission / system dialogs that cover the login form.
     await dismissDialogs(session);
     await sleep(2000);
-    const emailEl = await find(session, 'xpath', '//android.widget.EditText[1]', 60000);
+    let emailEl = await find(session, 'xpath', '//android.widget.EditText[1]', 60000);
     if (!emailEl) { await dumpDebug(session, test.lang); throw new Error('No apareció el campo email'); }
-    await req('POST', `/session/${session}/element/${emailEl}/value`, { text: EMAIL });
+    try {
+      await req('POST', `/session/${session}/element/${emailEl}/value`, { text: EMAIL });
+    } catch {
+      emailEl = await find(session, 'xpath', '//android.widget.EditText[1]', 15000);
+      if (!emailEl) { await dumpDebug(session, test.lang); throw new Error('Campo email desapareció'); }
+      await req('POST', `/session/${session}/element/${emailEl}/value`, { text: EMAIL });
+    }
     const passEl = await find(session, 'xpath', '//android.widget.EditText[2]', 10000);
     if (!passEl) throw new Error('No apareció el campo password');
     await req('POST', `/session/${session}/element/${passEl}/value`, { text: PASSWORD });
