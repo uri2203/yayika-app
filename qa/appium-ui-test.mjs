@@ -140,8 +140,13 @@ async function runCase(test) {
     fs.writeFileSync(path.join(OUT, `${test.lang}-source.xml`), xml);
     const shot = await req('GET', `/session/${session}/screenshot`);
     fs.writeFileSync(path.join(OUT, `${test.lang}.png`), Buffer.from(String(shot), 'base64'));
-    result.ok = /Yayika|Inicio|Home|Portal/i.test(xml);
-    result.steps.push(result.ok ? 'dashboard-ok' : 'dashboard-unknown');
+    const greetings = { es: 'Hola,', en: 'Hello,', pt: 'Ol\u00e1,', fr: 'Bonjour,', de: 'Hallo,' };
+    const dashboardLoaded = /Yayika|Inicio|Home|Portal/i.test(xml);
+    const localized = xml.includes(greetings[test.lang] || '');
+    result.localized = localized;
+    result.ok = dashboardLoaded && localized;
+    result.steps.push(dashboardLoaded ? 'dashboard-ok' : 'dashboard-unknown');
+    result.steps.push(localized ? 'idioma-ok' : 'idioma-fallback');
   } catch (e) {
     result.error = e.message;
   } finally {

@@ -1,4 +1,5 @@
 import * as SecureStore from 'expo-secure-store';
+import { getLocales } from 'expo-localization';
 
 export type Language = 'es' | 'en' | 'pt' | 'fr' | 'de';
 
@@ -6547,6 +6548,11 @@ export async function getSavedLanguage(): Promise<Language> {
     if (saved && ['es', 'en', 'pt', 'fr', 'de'].includes(saved)) {
       return saved as Language;
     }
+  } catch {}
+  // Sin preferencia guardada, respeta el idioma del dispositivo.
+  try {
+    const code = getLocales()[0]?.languageCode?.split('-')[0]?.toLowerCase();
+    if (code && ['es', 'en', 'pt', 'fr', 'de'].includes(code)) return code as Language;
   } catch {}
   return 'es';
 }
