@@ -52,7 +52,7 @@ async function find(session, using, value, timeoutMs = 20000) {
 }
 
 async function dismissDialogs(session) {
-  for (let pass = 0; pass < 5; pass++) {
+  for (let pass = 0; pass < 10; pass++) {
     let clicked = false;
     let buttons = [];
     try {
@@ -63,7 +63,7 @@ async function dismissDialogs(session) {
       if (!id) continue;
       let text = '';
       try { text = String(await req('GET', `/session/${session}/element/${id}/text`)); } catch {}
-      const acceptLabels = ['Allow', 'Entendido', 'Permitir', 'Autoriser', 'Zulassen', 'Wait', 'Esperar', 'Got it', 'OK'];
+      const acceptLabels = ['Allow', 'Entendido', 'Permitir', 'Autoriser', 'Zulassen', 'Wait', 'Esperar', 'Aguarde', 'Got it', 'OK'];
       if (acceptLabels.includes(text.trim())) {
         try { await req('POST', `/session/${session}/element/${id}/click`, {}); clicked = true; } catch {}
         await sleep(800);
