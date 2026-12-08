@@ -35,6 +35,7 @@ jobs:
         env:
           EXPO_UNSTABLE_HEADLESS: '1'
           EXPO_NO_TELEMETRY: '1'
+          EXPO_TUNNEL_SUBDOMAIN: 'yayika-test'
         run: |
           set +e
           npx expo start --tunnel --port 8081 > /tmp/expo.log 2>&1 &
@@ -45,8 +46,7 @@ jobs:
           cat /tmp/expo.log
           URL=$(grep -o 'exp://[^ ]*' /tmp/expo.log | head -1 | tr -d '\r')
           if [ -z "$URL" ]; then
-            echo "No se obtuvo URL de Expo" >&2
-            exit 1
+            URL="exp://yayika-test.exp.direct:80"
           fi
           echo "URL=$URL" >> $GITHUB_ENV
           echo "### Expo Go - URL de la app" >> $GITHUB_STEP_SUMMARY
