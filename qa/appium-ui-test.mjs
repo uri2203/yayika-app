@@ -63,7 +63,7 @@ async function dismissDialogs(session) {
       if (!id) continue;
       let text = '';
       try { text = String(await req('GET', `/session/${session}/element/${id}/text`)); } catch {}
-      const acceptLabels = ['Allow', 'Entendido', 'Permitir', 'Autoriser', 'Zulassen', 'Wait', 'Esperar', 'Aguarde', 'Got it', 'OK'];
+      const acceptLabels = ['Allow', 'Entendido', 'Permitir', 'Autoriser', 'Zulassen', 'Wait', 'Esperar', 'Aguarde', 'Attendre', 'Got it', 'OK'];
       if (acceptLabels.includes(text.trim())) {
         try { await req('POST', `/session/${session}/element/${id}/click`, {}); clicked = true; } catch {}
         await sleep(800);
@@ -131,7 +131,7 @@ async function runCase(test) {
       await req('POST', `/session/${session}/element/${emailEl}/value`, { text: EMAIL });
     }
     const passEl = await find(session, 'xpath', '//android.widget.EditText[2]', 10000);
-    if (!passEl) throw new Error('No apareció el campo password');
+    if (!passEl) { await dumpDebug(session, test.lang); throw new Error('No apareció el campo password'); }
     await req('POST', `/session/${session}/element/${passEl}/value`, { text: PASSWORD });
     result.steps.push('credentials');
 
