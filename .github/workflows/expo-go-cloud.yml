@@ -1,0 +1,62 @@
+name: Expo Go en la nube (iPhone)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/expo-go-cloud.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: expo-go-cloud
+  cancel-in-progress: true
+
+jobs:
+  serve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Instalar dependencias
+        run: |
+          npm ci
+          npm install -g @expo/ngrok@^4.1.0 --no-audit --no-fund
+          npm install -g qrcode --no-audit --no-fund
+
+      - name: Iniciar Metro con túnel
+        run: |
+          set +e
+          npx expo start --tunnel --port 8081 > /tmp/expo.log 2>&1 &
+          for i in $(seq 1 120); do
+            grep -q 'exp://' /tmp/expo.log && break
+            sleep 2
+          done
+          cat /tmp/expo.log
+          URL=$(grep -o 'exp://[^ ]*' /tmp/expo.log | head -1 | tr -d '\r')
+          if [ -z "$URL" ]; then
+            echo "No se obtuvo URL de Expo" >&2
+            exit 1
+          fi
+          echo "URL=$URL" >> $GITHUB_ENV
+          echo "### Expo Go - URL de la app" >> $GITHUB_STEP_SUMMARY
+          echo "**$URL**" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Escanea el QR del artefacto **expo-go-qr** con Expo Go." >> $GITHUB_STEP_SUMMARY
+          qrcode -o expo-go-qr.png "$URL"
+          echo "URL publicada en el resumen del job: $URL"
+          wait
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: expo-go-qr
+          path: expo-go-qr.png
+          retention-days: 1
