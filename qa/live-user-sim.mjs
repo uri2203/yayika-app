@@ -28,10 +28,7 @@ let state = fs.existsSync(STATE_FILE)
   ? JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'))
   : { day: 0, lastDate: null, runIndex: 0, lastRunMs: 0, finished: false, checkinDate: null, onboardingDoneDate: null };
 
-if (state.finished) {
-  console.log('Campaña terminada. Nada que hacer.');
-  process.exit(0);
-}
+// Modo continuo: la campaña no termina, sigue monitoreando cada ejecución.
 if (state.lastRunMs && nowMs - state.lastRunMs < 10 * 60 * 1000) {
   console.log('Ejecución demasiado cerca de la anterior (<10 min). Se omite.');
   process.exit(0);
@@ -199,7 +196,7 @@ if (state.onboardingDoneDate !== today) {
 
 fs.appendFileSync(RESULTS_FILE, rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
 state.lastRunMs = nowMs;
-state.finished = state.day >= 7;
+state.finished = false;
 fs.writeFileSync(STATE_FILE, JSON.stringify(state, null, 2));
 
 const okRows = rows.filter((r) => r.ok);
@@ -216,4 +213,4 @@ if (fails.length) console.log('Fallos: ' + fails.map((f) => `${f.fn}/${f.lang}/$
 const screens = [...new Set(rows.map((r) => r.screen).filter((s) => s !== '-'))];
 console.log(`Engagement → check-in: ${checkin ? checkin.status : 'ya registrado'} | ruleta: ${spins.map((s) => s.status).join(',') || '-'}`);
 console.log(`App → pantallas: ${screens.join(', ')} | paywall hasAccess=${hasAccess}`);
-if (state.finished) console.log('CAMPAÑA TERMINADA — ver qa/results/live-user-sim.jsonl');
+console.log('MONITOREO CONTINUO — ver qa/results/live-user-sim.jsonl');
