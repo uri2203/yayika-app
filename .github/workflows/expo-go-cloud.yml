@@ -32,6 +32,9 @@ jobs:
           npm install -g qrcode --no-audit --no-fund
 
       - name: Iniciar Metro con túnel
+        env:
+          EXPO_UNSTABLE_HEADLESS: '1'
+          EXPO_NO_TELEMETRY: '1'
         run: |
           set +e
           npx expo start --tunnel --port 8081 > /tmp/expo.log 2>&1 &
