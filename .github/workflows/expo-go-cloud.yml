@@ -7,7 +7,7 @@ on:
       - '.github/workflows/expo-go-cloud.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: expo-go-cloud
@@ -54,7 +54,13 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "Escanea el QR del artefacto **expo-go-qr** con Expo Go." >> $GITHUB_STEP_SUMMARY
           qrcode -o expo-go-qr.png "$URL"
-          echo "URL publicada en el resumen del job: $URL"
+          echo "$URL" > expo-cloud-url.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add expo-cloud-url.txt
+          git commit -m "ci: URL del tunel Expo publicada" || true
+          git push || true
+          echo "URL publicada en expo-cloud-url.txt: $URL"
           wait
 
       - uses: actions/upload-artifact@v4
