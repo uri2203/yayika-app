@@ -22,6 +22,14 @@
         "simulator": true
       }
     },
+    "preview-device": {
+      "distribution": "internal",
+      "channel": "preview",
+      "ios": {
+        "simulator": false,
+        "credentialsSource": "remote"
+      }
+    },
     "production": {
       "channel": "production",
       "android": {
