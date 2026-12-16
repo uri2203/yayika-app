@@ -1,9 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { Language, t as translate } from '../config/i18n';
 import { supabase } from '../config/supabase';
 
 const HISTORY_KEY = '@yayika_notif_history';
+const MORNING_ID_KEY = '@yayika_morning_notif_id';
 const MAX_DAILY_NOTIFICATIONS = 2;
 const QUIET_HOUR_START = 22;
 const QUIET_HOUR_END = 7;
@@ -45,7 +47,7 @@ function isQuietHour(): boolean {
   return hour >= QUIET_HOUR_START || hour < QUIET_HOUR_END;
 }
 
-async function canSendNotification(lang: Language): Promise<boolean> {
+export async function canSendNotification(lang: Language): Promise<boolean> {
   if (isQuietHour()) return false;
 
   const history = await getHistory();
@@ -67,7 +69,7 @@ async function canSendNotification(lang: Language): Promise<boolean> {
   return true;
 }
 
-async function recordNotificationSent(lang: Language): Promise<void> {
+export async function recordNotificationSent(lang: Language): Promise<void> {
   const history = await getHistory();
   const today = new Date().toISOString().split('T')[0];
   history.dates.push(today);
@@ -158,7 +160,7 @@ async function getStreakDays(userId: string): Promise<number> {
   }
 }
 
-async function hasCheckedInToday(userId: string): Promise<boolean> {
+export async function hasCheckedInToday(userId: string): Promise<boolean> {
   try {
     const today = new Date().toISOString().split('T')[0];
     const { data } = await supabase
@@ -312,33 +314,25 @@ export async function initSmartNotifications(userId: string, lang: Language): Pr
     const prefs = await getNotificationPrefs(userId);
     if (!prefs.pushEnabled) return;
 
-    await Notifications.cancelAllScheduledNotificationsAsync();
+    // One real, recurring 08:00 notification with content. It does not require
+    // the user to tap anything and survives app restarts.
+    const trigger = (Platform.OS === 'ios'
+      ? { type: Notifications.SchedulableTriggerInputTypes.CALENDAR, hour: 8, minute: 0, repeats: true }
+      : { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: 8, minute: 0 }) as Notifications.SchedulableNotificationTriggerInput;
 
-    await Notifications.scheduleNotificationAsync({
+    const previousId = await AsyncStorage.getItem(MORNING_ID_KEY);
+    if (previousId) {
+      try { await Notifications.cancelScheduledNotificationAsync(previousId); } catch {}
+    }
+    const id = await Notifications.scheduleNotificationAsync({
       content: {
-        title: translate(lang, 'smart_notif_init_title'),
-        body: translate(lang, 'smart_notif_init_body'),
-        data: { type: 'init' },
+        title: translate(lang, 'smart_notif_morning_title'),
+        body: translate(lang, 'smart_notif_morning_body'),
+        data: { type: 'morning_checkin' },
       },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 120 },
+      trigger,
     });
-
-    const scheduleCheckCycle = async () => {
-      const now = new Date();
-      const next8am = new Date(now);
-      next8am.setHours(8, 0, 0, 0);
-      if (next8am <= now) next8am.setDate(next8am.getDate() + 1);
-
-      const diffMs = next8am.getTime() - now.getTime();
-      const diffSec = Math.floor(diffMs / 1000);
-
-      await Notifications.scheduleNotificationAsync({
-        content: { title: 'Yayika', data: { type: 'daily_check' } },
-        trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: diffSec },
-      });
-    };
-
-    await scheduleCheckCycle();
+    await AsyncStorage.setItem(MORNING_ID_KEY, id);
   } catch (err) {
     console.warn('[SmartNotifs] initSmartNotifications failed:', err);
   }

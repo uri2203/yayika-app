@@ -181,6 +181,7 @@ export interface SmartPushParams {
   mood?: string;
   last_checkin?: string;
   streak_days?: number;
+  hour?: number;
   lang?: string;
 }
 

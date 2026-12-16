@@ -6,7 +6,7 @@ import { supabase } from '../config/supabase';
 import { useAuth } from './AuthContext';
 import { useLanguage } from './LanguageContext';
 import { aiSmartPush } from '../config/api';
-import { initSmartNotifications, runAllSmartChecks } from '../services/smartNotifications';
+import { canSendNotification, hasCheckedInToday, initSmartNotifications, recordNotificationSent, runAllSmartChecks } from '../services/smartNotifications';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -37,10 +37,14 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
 
   const sendSmartPush = useCallback(async () => {
     if (!user) return;
+    if (!(await canSendNotification(lang))) return;
     try {
+      const checkedIn = await hasCheckedInToday(user.id);
       const res = await aiSmartPush({
         user_id: user.id,
         streak_days: progress?.streak_days,
+        last_checkin: checkedIn ? new Date().toISOString().split('T')[0] : undefined,
+        hour: new Date().getHours(),
         lang,
       });
       if (res.notification) {
@@ -52,6 +56,7 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
           },
           trigger: null,
         });
+        await recordNotificationSent(lang);
       }
     } catch (err) {
       console.warn('[Notifications] sendSmartPush failed:', err);
@@ -67,7 +72,6 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
         setExpoPushToken(token);
         setHasPermission(true);
         saveTokenToSupabase(token);
-        sendSmartPush();
         if (user) {
           initSmartNotifications(user.id, lang).catch(() => {});
         }

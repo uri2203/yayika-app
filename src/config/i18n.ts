@@ -1063,6 +1063,8 @@ const translations: Record<Language, Record<string, string>> = {
     smart_notif_evening_body: '¿Ya registraste tu día? No pierdas tu racha',
     smart_notif_init_title: 'Yayika',
     smart_notif_init_body: 'Notificaciones inteligentes activadas',
+    smart_notif_morning_title: '☀️ Buenos días',
+    smart_notif_morning_body: 'Haz tu check-in de hoy y empieza con +10 XP',
 
     // Daily Action
     daily_action_title: 'Tu Acción del Día',
@@ -2369,6 +2371,8 @@ const translations: Record<Language, Record<string, string>> = {
     smart_notif_evening_body: 'Have you logged your day? Keep your streak alive',
     smart_notif_init_title: 'Yayika',
     smart_notif_init_body: 'Smart notifications activated',
+    smart_notif_morning_title: '☀️ Good morning',
+    smart_notif_morning_body: "Do today's check-in and start with +10 XP",
 
     // Daily Action
     daily_action_title: 'Your Daily Action',
@@ -3677,6 +3681,8 @@ const translations: Record<Language, Record<string, string>> = {
     smart_notif_evening_body: 'Você já registrou seu dia? Não perca sua sequência',
     smart_notif_init_title: 'Yayika',
     smart_notif_init_body: 'Notificações inteligentes ativadas',
+    smart_notif_morning_title: '☀️ Bom dia',
+    smart_notif_morning_body: 'Faça o check-in de hoje e comece com +10 XP',
 
     // Daily Action
     daily_action_title: 'Sua Ação do Dia',
@@ -4985,6 +4991,8 @@ const translations: Record<Language, Record<string, string>> = {
     smart_notif_evening_body: 'As-tu enregistré ta journée? Ne perds pas ta série',
     smart_notif_init_title: 'Yayika',
     smart_notif_init_body: 'Notifications intelligentes activées',
+    smart_notif_morning_title: '☀️ Bonjour',
+    smart_notif_morning_body: 'Faites votre check-in du jour et commencez avec +10 XP',
 
     // Daily Action
     daily_action_title: 'Ton Action du Jour',
@@ -6293,6 +6301,8 @@ const translations: Record<Language, Record<string, string>> = {
     smart_notif_evening_body: 'Hast du deinen Tag eingetragen? Bewahre deinen Streak auf',
     smart_notif_init_title: 'Yayika',
     smart_notif_init_body: 'Intelligente Benachrichtigungen aktiviert',
+    smart_notif_morning_title: '☀️ Guten Morgen',
+    smart_notif_morning_body: 'Mach dein heutiges Check-in und starte mit +10 XP',
 
     // Daily Action
     daily_action_title: 'Deine Tagesaktion',

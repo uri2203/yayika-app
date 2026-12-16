@@ -57,6 +57,7 @@ export default function SettingsScreen({ navigation }: any) {
           country_code: countryCode.trim().toUpperCase(),
           city: city.trim(),
           currency_code: currency.trim().toUpperCase(),
+          notifications_enabled: pushEnabled,
         }, { onConflict: 'id' });
       if (error) throw error;
       Alert.alert(t('common_success') , t('profile_settings') + ' âœ"');
