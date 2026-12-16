@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { Linking } from 'react-native';
-import { NavigationContainer, NavigationContainerRef } from '@react-navigation/native';
+import { NavigationContainer } from '@react-navigation/native';
+import { navigationRef } from './ref';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
@@ -261,7 +262,6 @@ function MainNavigator() {
 export default function Navigation() {
   const { session, loading, justRegistered, clearJustRegistered } = useAuth();
   const { flags, loading: flagsLoading } = useFeatureFlags();
-  const navRef = useRef<NavigationContainerRef<any>>(null);
   const [pendingResetPassword, setPendingResetPassword] = useState(false);
 
   const handleDeepLink = useCallback(async ({ url }: { url: string }) => {
@@ -283,10 +283,10 @@ export default function Navigation() {
   }, [handleDeepLink]);
 
   useEffect(() => {
-    if (pendingResetPassword && session && navRef.current) {
+    if (pendingResetPassword && session && navigationRef.current) {
       setPendingResetPassword(false);
       const timer = setTimeout(() => {
-        navRef.current?.navigate('MainTabs', {
+        navigationRef.current?.navigate('MainTabs', {
           screen: 'Portal',
           params: {
             screen: 'ResetPassword',
@@ -298,9 +298,9 @@ export default function Navigation() {
   }, [pendingResetPassword, session]);
 
   useEffect(() => {
-    if (justRegistered && session && navRef.current) {
+    if (justRegistered && session && navigationRef.current) {
       const timer = setTimeout(() => {
-        navRef.current?.navigate('MainTabs', {
+        navigationRef.current?.navigate('MainTabs', {
           screen: 'Portal',
           params: {
             screen: 'Onboarding',
@@ -317,7 +317,7 @@ export default function Navigation() {
   }
 
   return (
-    <NavigationContainer ref={navRef}>
+    <NavigationContainer ref={navigationRef}>
       {session ? <MainNavigator /> : <AuthNavigator />}
     </NavigationContainer>
   );

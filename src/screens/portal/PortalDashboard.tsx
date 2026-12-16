@@ -18,6 +18,7 @@ import { useFeatureFlags } from '../../contexts/FeatureFlagsContext';
 import { typography, spacing, borderRadius } from '../../config/theme';
 import Card from '../../components/Card';
 import { FutureSelf, SocialProofWidget } from '../../components/retention';
+import RetentionCheckin from '../../components/retention/RetentionCheckin';
 import CircleActivityFeed from '../../components/CircleActivityFeed';
 import BadgeShowcase from '../../components/BadgeShowcase';
 import CompletionAnxiety from '../../components/CompletionAnxiety';
@@ -783,6 +784,9 @@ export default function PortalDashboard({ navigation }: any) {
 
         {/* First Week Hook */}
         <FirstWeekBanner />
+
+        {/* Daily check-in: XP, streak, reward wheel — the core retention loop */}
+        <RetentionCheckin onCheckinComplete={() => { fetchData(); }} />
 
         {/* Emotional Profile */}
         <EmotionalProfileCard />

@@ -7,6 +7,7 @@ import { useAuth } from './AuthContext';
 import { useLanguage } from './LanguageContext';
 import { aiSmartPush } from '../config/api';
 import { canSendNotification, hasCheckedInToday, initSmartNotifications, recordNotificationSent, runAllSmartChecks } from '../services/smartNotifications';
+import { navigateFromNotification } from '../navigation/ref';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -78,12 +79,21 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
       }
     }).catch(() => {});
 
+    Notifications.getLastNotificationResponseAsync()
+      .then((response) => {
+        const raw = response?.notification?.request?.content?.data?.type;
+        navigateFromNotification(typeof raw === 'string' ? raw : undefined);
+      })
+      .catch(() => {});
+
     const notificationListener = Notifications.addNotificationReceivedListener(() => {});
     const responseListener = Notifications.addNotificationResponseReceivedListener((response) => {
-      const type = response?.notification?.request?.content?.data?.type;
+      const raw = response?.notification?.request?.content?.data?.type;
+      const type = typeof raw === 'string' ? raw : undefined;
       if (type === 'daily_check' && userRef.current) {
         runAllSmartChecks(userRef.current.id, lang).catch(() => {});
       }
+      navigateFromNotification(type);
     });
 
     return () => {
