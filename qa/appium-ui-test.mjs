@@ -61,7 +61,7 @@ async function find(session, using, value, timeoutMs = 20000) {
 }
 
 async function dismissDialogs(session) {
-  for (let pass = 0; pass < 20; pass++) {
+  for (let pass = 0; pass < 30; pass++) {
     let clicked = false;
     let buttons = [];
     try {
@@ -75,12 +75,21 @@ async function dismissDialogs(session) {
       const acceptLabels = ['Allow', 'Entendido', 'Permitir', 'Autoriser', 'Zulassen', 'Wait', 'Esperar', 'Aguarde', 'Attendre', 'Warten', 'Got it', 'OK'];
       if (acceptLabels.includes(text.trim())) {
         try { await req('POST', `/session/${session}/element/${id}/click`, {}); clicked = true; } catch {}
-        await sleep(1200);
+        await sleep(1500);
         break;
       }
     }
     if (!clicked) break;
   }
+}
+
+async function findStable(session, xpath, timeout = 20000) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const el = await find(session, 'xpath', xpath, Math.floor(timeout / 3));
+    if (el) return el;
+    await dismissDialogs(session);
+  }
+  return null;
 }
 
 async function verifyMoodCheckin(session, lang) {
@@ -150,13 +159,13 @@ async function runCase(test) {
       },
     };
     let created;
-    for (let attempt = 0; attempt < 2 && !session; attempt++) {
+    for (let attempt = 0; attempt < 3 && !session; attempt++) {
       try {
         created = await req('POST', '/session', { capabilities });
         session = created.sessionId || created.session?.sessionId || created.sessionId_;
       } catch (e) {
-        if (attempt === 1) throw e;
-        await sleep(5000);
+        if (attempt === 2) throw e;
+        await sleep(8000);
       }
     }
     if (!session) throw new Error('No sessionId: ' + JSON.stringify(created).slice(0, 300));
@@ -166,7 +175,7 @@ async function runCase(test) {
     // Dismiss Android permission / system dialogs that cover the login form.
     await dismissDialogs(session);
     await sleep(2000);
-    let emailEl = await find(session, 'xpath', '//android.widget.EditText[1]', 60000);
+    let emailEl = await findStable(session, '//android.widget.EditText[1]', 60000);
     if (!emailEl) { await dumpDebug(session, test.lang); throw new Error('No apareció el campo email'); }
     try {
       await req('POST', `/session/${session}/element/${emailEl}/value`, { text: EMAIL });
@@ -175,15 +184,15 @@ async function runCase(test) {
       if (!emailEl) { await dumpDebug(session, test.lang); throw new Error('Campo email desapareció'); }
       await req('POST', `/session/${session}/element/${emailEl}/value`, { text: EMAIL });
     }
-    const passEl = await find(session, 'xpath', '//android.widget.EditText[2]', 10000);
+    const passEl = await findStable(session, '//android.widget.EditText[2]', 15000);
     if (!passEl) { await dumpDebug(session, test.lang); throw new Error('No apareció el campo password'); }
     await req('POST', `/session/${session}/element/${passEl}/value`, { text: PASSWORD });
     result.steps.push('credentials');
 
-    const btn = await find(session, 'xpath', "//*[@text='Sign in']", 3000)
-      || await find(session, 'xpath', `//*[@text='${test.login}']`, 3000)
-      || await find(session, 'xpath', "//*[@text='Iniciar sesión']", 3000)
-      || await find(session, 'xpath', '//android.widget.Button', 3000);
+    const btn = await findStable(session, "//*[@text='Sign in']", 9000)
+      || await findStable(session, `//*[@text='${test.login}']`, 9000)
+      || await findStable(session, "//*[@text='Iniciar sesión']", 9000)
+      || await findStable(session, '//android.widget.Button', 9000);
     if (!btn) { await dumpDebug(session, test.lang); throw new Error('No apareció el botón de login'); }
     await req('POST', `/session/${session}/element/${btn}/click`, {});
     result.steps.push('login-click');
