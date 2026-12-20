@@ -95,6 +95,7 @@ async function findStable(session, xpath, timeout = 20000) {
 async function verifyMoodCheckin(session, lang) {
   try {
     const label = MOOD_LABELS[lang] || MOOD_LABELS.es;
+    await dismissDialogs(session);
     for (let i = 0; i < 5; i++) {
       try {
         await req('POST', `/session/${session}/execute`, {
@@ -202,6 +203,8 @@ async function runCase(test) {
     result.steps.push('login-click');
 
     await sleep(6000);
+    await dismissDialogs(session);
+    await sleep(2000);
     const source = await req('GET', `/session/${session}/source`);
     const xml = typeof source === 'string' ? source : JSON.stringify(source);
     fs.writeFileSync(path.join(OUT, `${test.lang}-source.xml`), xml);
