@@ -86,7 +86,16 @@ async function dismissDialogs(session) {
 async function verifyMoodCheckin(session, lang) {
   try {
     const label = MOOD_LABELS[lang] || MOOD_LABELS.es;
-    const el = await find(session, 'xpath', `//*[@text="${label}"]`, 15000);
+    for (let i = 0; i < 5; i++) {
+      try {
+        await req('POST', `/session/${session}/execute`, {
+          script: 'mobile: swipe',
+          args: [{ direction: 'down', percent: 0.7 }],
+        });
+      } catch {}
+      await sleep(400);
+    }
+    const el = await find(session, 'xpath', `//*[@text="${label}"]`, 10000);
     if (!el) return false;
     await req('POST', `/session/${session}/element/${el}/click`, {});
     await sleep(2500);
