@@ -15,6 +15,15 @@ fs.mkdirSync(OUT, { recursive: true });
 
 const EMAIL = process.env.YAYIKA_TEST_EMAIL || 'test@yayika.com';
 const PASSWORD = process.env.YAYIKA_TEST_PASSWORD || 'Yayika2026';
+const SUPABASE_URL = 'https://odbhxiymteppgaqqdsoy.supabase.co';
+const ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9kYmh4aXltdGVwcGdhcXFkc295Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAwOTc1NjUsImV4cCI6MjA5NTY3MzU2NX0.-AMG1zoszc05NJjAkXmm7kCZJuN3RA2OIzZRs221gkc';
+const MOOD_LABELS = {
+  es: 'Estoy estresada',
+  en: "I'm stressed",
+  pt: 'Estou estressada',
+  fr: 'Je suis stressée',
+  de: 'Ich bin gestresst',
+};
 
 const CASES = [
   { lang: 'es', locale: 'ES', login: 'Iniciar sesión' },
@@ -71,6 +80,33 @@ async function dismissDialogs(session) {
       }
     }
     if (!clicked) break;
+  }
+}
+
+async function verifyMoodCheckin(session, lang) {
+  try {
+    const label = MOOD_LABELS[lang] || MOOD_LABELS.es;
+    const el = await find(session, 'xpath', `//*[@text="${label}"]`, 15000);
+    if (!el) return false;
+    await req('POST', `/session/${session}/element/${el}/click`, {});
+    await sleep(2500);
+
+    const lr = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: ANON },
+      body: JSON.stringify({ email: EMAIL, password: PASSWORD }),
+    });
+    const auth = await lr.json();
+    if (!auth.access_token) return false;
+    const r = await fetch(
+      `${SUPABASE_URL}/rest/v1/yayika_mood_entries?user_id=eq.${auth.user.id}&select=id,logged_at&order=logged_at.desc&limit=1`,
+      { headers: { apikey: ANON, Authorization: `Bearer ${auth.access_token}` } }
+    );
+    const rows = await r.json();
+    if (!Array.isArray(rows) || !rows.length) return false;
+    return Date.now() - new Date(rows[0].logged_at).getTime() < 180000;
+  } catch {
+    return false;
   }
 }
 
@@ -157,6 +193,12 @@ async function runCase(test) {
     if (!dashboardLoaded || !localized) await dumpDebug(session, test.lang);
     result.steps.push(dashboardLoaded ? 'dashboard-ok' : 'dashboard-unknown');
     result.steps.push(localized ? 'idioma-ok' : 'idioma-fallback');
+    if (result.ok) {
+      const moodOk = await verifyMoodCheckin(session, test.lang);
+      result.moodOk = moodOk;
+      result.ok = moodOk;
+      result.steps.push(moodOk ? 'mood-ok' : 'mood-fail');
+    }
   } catch (e) {
     result.error = e.message;
   } finally {
