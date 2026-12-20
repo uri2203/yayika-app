@@ -12,6 +12,7 @@ import { typography, spacing, borderRadius } from '../config/theme';
 import { useTheme } from '../contexts/ThemeContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
+import { sendMoodNotification } from '../config/api';
 import { getMoodValidation } from '../services/empatheticCoachService';
 
 const MOOD_STORAGE_KEY = '@yayika_emotional_checkin';
@@ -103,8 +104,16 @@ export default function EmotionalCheckin({ cyclePhase, onOpenChat }: EmotionalCh
         MOOD_STORAGE_KEY,
         JSON.stringify({ mood: mood.key, date: today, cyclePhase })
       );
+      if (user?.id) {
+        await sendMoodNotification({
+          user_id: user.id,
+          mood: mood.key,
+          intensity: (index + 1) * 2,
+          lang,
+        });
+      }
     } catch {}
-  }, [hasCheckedIn, cyclePhase]);
+  }, [hasCheckedIn, cyclePhase, lang, user]);
 
   const getValidationMessage = useCallback(() => {
     if (!selectedMood) return '';

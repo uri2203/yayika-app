@@ -69,19 +69,38 @@ serve(async (req) => {
     return new Response("ok", { headers: corsHeaders });
   }
 
-  // Internal notification automation: only the service-role caller is allowed.
-  const bearer = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
-  let isService = false;
-  if (bearer && bearer.split(".").length === 3) {
+  // Allow service-role automations (JWT or opaque service key) and verified
+  // app users writing their own mood.
+  const authHeader = req.headers.get("Authorization") ?? "";
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  let isService = !!serviceKey && authHeader === `Bearer ${serviceKey}`;
+  const bearer = authHeader.replace(/^Bearer\s+/i, "");
+  if (!isService && bearer && bearer.split(".").length === 3) {
     try {
       const payload = JSON.parse(atob(bearer.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
       isService = payload.role === "service_role" && String(payload.iss || "").includes("supabase");
     } catch { isService = false; }
   }
+
+  let verifiedUser: { id: string } | null = null;
   if (!isService) {
-    return new Response(JSON.stringify({ error: "Unauthorized" }), {
-      status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    if (!authHeader.startsWith("Bearer ")) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const userClient = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_ANON_KEY") ?? "",
+      { global: { headers: { Authorization: authHeader } } }
+    );
+    const { data: { user } } = await userClient.auth.getUser();
+    if (!user) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    verifiedUser = { id: user.id };
   }
 
   try {
@@ -91,11 +110,16 @@ serve(async (req) => {
     );
 
     const { user_id, mood, intensity, lang: bodyLang } = await req.json();
+    if (!isService && verifiedUser?.id !== user_id) {
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     // Get user's push token and language
     const { data: tokenData } = await supabase
       .from("yayika_push_tokens")
-      .select("token, platform")
+      .select("expo_push_token, platform")
       .eq("user_id", user_id)
       .limit(1)
       .single();
@@ -120,12 +144,12 @@ serve(async (req) => {
     });
 
     // Send push notification if high intensity negative mood
-    if (tokenData?.token && intensity >= 7 && ["angry", "sad", "anxious", "stressed", "overwhelmed"].includes(mood)) {
+    if (tokenData?.expo_push_token && intensity >= 7 && ["angry", "sad", "anxious", "stressed", "overwhelmed"].includes(mood)) {
       await fetch("https://exp.host/--/api/v2/push/send", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          to: tokenData.token,
+          to: tokenData.expo_push_token,
           title: msg.title,
           body: msg.body,
           data: { type: "mood_support", mood },

@@ -191,6 +191,19 @@ export async function aiSmartPush(params: SmartPushParams) {
   }>('ai-smart-push', params, true);
 }
 
+export async function sendMoodNotification(params: {
+  user_id: string;
+  mood: string;
+  intensity: number;
+  lang?: string;
+}) {
+  return callFunction<{ success: boolean; message?: any }>(
+    'mood-notifications',
+    params,
+    true
+  );
+}
+
 // ──── Product Catalog ────────────────────────────────
 export async function getProductCatalog(category?: string) {
   return callFunction<{
