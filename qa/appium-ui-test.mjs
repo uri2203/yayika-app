@@ -97,16 +97,17 @@ async function verifyMoodCheckin(session, lang) {
   try {
     const label = MOOD_LABELS[lang] || MOOD_LABELS.es;
     await dismissDialogs(session);
-    for (let i = 0; i < 8; i++) {
+    let el = await find(session, 'xpath', `//*[@text="${label}"]`, 1500);
+    for (let i = 0; i < 12 && !el; i++) {
       try {
-        execSync('adb shell input swipe 540 1900 540 700 250', { stdio: 'ignore' });
+        execSync('adb shell input swipe 540 1800 540 900 250', { stdio: 'ignore' });
       } catch {}
-      await sleep(500);
+      await sleep(600);
+      el = await find(session, 'xpath', `//*[@text="${label}"]`, 1200);
     }
     const src = await req('GET', `/session/${session}/source`).catch(() => '');
     fs.writeFileSync(path.join(OUT, `${lang}-after-scroll.xml`), typeof src === 'string' ? src : JSON.stringify(src));
 
-    const el = await find(session, 'xpath', `//*[@text="${label}"]`, 10000);
     if (!el) return { ok: false, reason: 'label-not-found', label };
     await req('POST', `/session/${session}/element/${el}/click`, {});
     await sleep(2500);
