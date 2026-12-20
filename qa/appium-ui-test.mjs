@@ -104,8 +104,11 @@ async function verifyMoodCheckin(session, lang) {
       } catch {}
       await sleep(400);
     }
+    const src = await req('GET', `/session/${session}/source`).catch(() => '');
+    fs.writeFileSync(path.join(OUT, `${lang}-after-scroll.xml`), typeof src === 'string' ? src : JSON.stringify(src));
+
     const el = await find(session, 'xpath', `//*[@text="${label}"]`, 10000);
-    if (!el) return false;
+    if (!el) return { ok: false, reason: 'label-not-found', label };
     await req('POST', `/session/${session}/element/${el}/click`, {});
     await sleep(2500);
 
@@ -115,16 +118,17 @@ async function verifyMoodCheckin(session, lang) {
       body: JSON.stringify({ email: EMAIL, password: PASSWORD }),
     });
     const auth = await lr.json();
-    if (!auth.access_token) return false;
+    if (!auth.access_token) return { ok: false, reason: 'auth-failed' };
     const r = await fetch(
       `${SUPABASE_URL}/rest/v1/yayika_mood_entries?user_id=eq.${auth.user.id}&select=id,logged_at&order=logged_at.desc&limit=1`,
       { headers: { apikey: ANON, Authorization: `Bearer ${auth.access_token}` } }
     );
     const rows = await r.json();
-    if (!Array.isArray(rows) || !rows.length) return false;
-    return Date.now() - new Date(rows[0].logged_at).getTime() < 180000;
-  } catch {
-    return false;
+    if (!Array.isArray(rows) || !rows.length) return { ok: false, reason: `rest-${r.status}-empty` };
+    const fresh = Date.now() - new Date(rows[0].logged_at).getTime() < 180000;
+    return { ok: fresh, reason: fresh ? 'ok' : 'stale-row', logged_at: rows[0].logged_at };
+  } catch (e) {
+    return { ok: false, reason: String(e.message || e).slice(0, 120) };
   }
 }
 
@@ -212,10 +216,11 @@ async function runCase(test) {
     result.steps.push(dashboardLoaded ? 'dashboard-ok' : 'dashboard-unknown');
     result.steps.push(localized ? 'idioma-ok' : 'idioma-fallback');
     if (result.ok) {
-      const moodOk = await verifyMoodCheckin(session, test.lang);
-      result.moodOk = moodOk;
-      result.ok = moodOk;
-      result.steps.push(moodOk ? 'mood-ok' : 'mood-fail');
+      const mood = await verifyMoodCheckin(session, test.lang);
+      result.moodOk = mood.ok;
+      result.moodReason = mood.reason;
+      result.ok = mood.ok;
+      result.steps.push(mood.ok ? 'mood-ok' : `mood-fail:${mood.reason}`);
     }
   } catch (e) {
     result.error = e.message;
