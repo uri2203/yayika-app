@@ -7,6 +7,7 @@
  */
 import fs from 'fs';
 import path from 'path';
+import { execSync } from 'child_process';
 
 const BASE = process.env.APPIUM_URL || 'http://127.0.0.1:4723';
 const APK = process.env.YAYIKA_APK || path.resolve('android/app/build/outputs/apk/release/app-release.apk');
@@ -96,14 +97,11 @@ async function verifyMoodCheckin(session, lang) {
   try {
     const label = MOOD_LABELS[lang] || MOOD_LABELS.es;
     await dismissDialogs(session);
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 8; i++) {
       try {
-        await req('POST', `/session/${session}/execute`, {
-          script: 'mobile: swipe',
-          args: [{ direction: 'down', percent: 0.7 }],
-        });
+        execSync('adb shell input swipe 540 1900 540 700 250', { stdio: 'ignore' });
       } catch {}
-      await sleep(400);
+      await sleep(500);
     }
     const src = await req('GET', `/session/${session}/source`).catch(() => '');
     fs.writeFileSync(path.join(OUT, `${lang}-after-scroll.xml`), typeof src === 'string' ? src : JSON.stringify(src));
