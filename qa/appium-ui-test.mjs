@@ -204,8 +204,14 @@ async function runCase(test) {
     await sleep(6000);
     await dismissDialogs(session);
     await sleep(2000);
-    const source = await req('GET', `/session/${session}/source`);
-    const xml = typeof source === 'string' ? source : JSON.stringify(source);
+    let xml = '';
+    for (let attempt = 0; attempt < 5; attempt++) {
+      await dismissDialogs(session);
+      const source = await req('GET', `/session/${session}/source`).catch(() => '');
+      xml = typeof source === 'string' ? source : JSON.stringify(source);
+      if (!/isn't responding|no responde|ne répond|reagiert nicht|not responding/i.test(xml)) break;
+      await sleep(2000);
+    }
     fs.writeFileSync(path.join(OUT, `${test.lang}-source.xml`), xml);
     const shot = await req('GET', `/session/${session}/screenshot`);
     fs.writeFileSync(path.join(OUT, `${test.lang}.png`), Buffer.from(String(shot), 'base64'));

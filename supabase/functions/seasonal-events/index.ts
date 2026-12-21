@@ -22,13 +22,17 @@ serve(async (req: Request) => {
     if (action === 'get_active') {
       // Get current active seasonal event
       const now = new Date().toISOString();
+      // Several seeded events can be active at the same time; return the
+      // most recent one instead of failing with "cannot coerce to single".
       const { data: event, error } = await supabase
         .from('seasonal_events')
         .select('*')
         .lte('start_date', now)
         .gte('end_date', now)
         .eq('is_active', true)
-        .single();
+        .order('start_date', { ascending: false })
+        .limit(1)
+        .maybeSingle();
 
       if (error) throw error;
 
