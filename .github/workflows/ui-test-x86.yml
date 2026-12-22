@@ -122,6 +122,8 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_ADB_EXEC_TIMEOUT: '300000'
+          YAYIKA_TEST_EMAIL: ${{ secrets.YAYIKA_TEST_EMAIL }}
+          YAYIKA_TEST_PASSWORD: ${{ secrets.YAYIKA_TEST_PASSWORD }}
         with:
           api-level: 35
           target: google_apis
@@ -140,7 +142,7 @@ jobs:
             adb shell settings put secure lock_screen_lock_after_timeout 0
             adb shell settings put system screen_off_timeout 2147483647
             mkdir -p qa/results/ui; cp /tmp/appium.log qa/results/ui/appium.log || true
-            YAYIKA_TEST_EMAIL=test@yayika.com YAYIKA_TEST_PASSWORD=Yayika2026 node qa/appium-ui-test.mjs
+            node qa/appium-ui-test.mjs
 
       - uses: actions/upload-artifact@v4
         if: always()

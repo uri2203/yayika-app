@@ -37,8 +37,8 @@ jobs:
 
       - name: Ejecutar simulación API + estrés
         env:
-          YAYIKA_TEST_EMAIL: test@yayika.com
-          YAYIKA_TEST_PASSWORD: Yayika2026
+          YAYIKA_TEST_EMAIL: ${{ secrets.YAYIKA_TEST_EMAIL }}
+          YAYIKA_TEST_PASSWORD: ${{ secrets.YAYIKA_TEST_PASSWORD }}
         run: node qa/live-user-sim.mjs
 
       - name: Subir resultados
