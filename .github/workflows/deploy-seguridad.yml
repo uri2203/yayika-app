@@ -1,0 +1,160 @@
+name: Desplegar seguridad (migracion 017 + functions)
+
+# Despliega de una vez los arreglos de seguridad del 22-dic. Las piezas viven
+# en dos repos: la migracion 017 y streak-insurance aqui, ai-community y
+# stripe-webhook en uri2203/yayika. Este workflow saca los dos (yayika es
+# publico, basta el token por defecto) para que el secreto haga falta en un
+# solo sitio.
+#
+# Se lanza a mano: Actions -> este workflow -> Run workflow.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-seguridad
+  cancel-in-progress: false
+
+env:
+  PROJECT_REF: odbhxiymteppgaqqdsoy
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: uri2203/yayika
+          path: web
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Verificar secreto
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then
+            echo "::error::Falta el secreto SUPABASE_ACCESS_TOKEN. Crealo en Settings -> Secrets and variables -> Actions. El token sale de supabase.com/dashboard/account/tokens"
+            exit 1
+          fi
+          echo "Secreto presente."
+
+      - name: Comprobar que los archivos estan donde se espera
+        run: |
+          set -e
+          test -f supabase/migrations/017_community_read_authenticated.sql
+          test -f supabase/functions/streak-insurance/index.ts
+          test -f web/supabase/functions/ai-community/index.ts
+          test -f web/supabase/functions/stripe-webhook/index.ts
+          echo "Las 4 piezas estan."
+
+      - name: Aplicar migracion 017 (cerrar el feed a sesiones)
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const sql = fs.readFileSync('supabase/migrations/017_community_read_authenticated.sql', 'utf8');
+          fetch(`https://api.supabase.com/v1/projects/${process.env.PROJECT_REF}/database/query`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${process.env.SUPABASE_ACCESS_TOKEN}`
+            },
+            body: JSON.stringify({ query: sql })
+          }).then(async r => {
+            const t = await r.text();
+            console.log(`migracion 017 -> ${r.status} ${t.slice(0, 500)}`);
+            if (!r.ok) process.exit(1);
+          }).catch(e => { console.error(e); process.exit(1); });
+          NODE
+
+      - name: Desplegar las 3 functions preservando verify_jwt
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const REF = process.env.PROJECT_REF;
+          const TOKEN = process.env.SUPABASE_ACCESS_TOKEN;
+          const H = { 'Content-Type': 'application/json', Authorization: `Bearer ${TOKEN}` };
+
+          // stripe-webhook se autentica con la firma de Stripe y DEBE seguir
+          // publico en la puerta de enlace: si se despliega con verify_jwt a
+          // true, Stripe deja de poder llamarlo y los pagos se rompen. Por eso
+          // se lee el valor actual y se vuelve a enviar igual, en vez de
+          // asumirlo.
+          const FUNCTIONS = [
+            { slug: 'streak-insurance', file: 'supabase/functions/streak-insurance/index.ts' },
+            { slug: 'ai-community',     file: 'web/supabase/functions/ai-community/index.ts' },
+            { slug: 'stripe-webhook',   file: 'web/supabase/functions/stripe-webhook/index.ts' },
+          ];
+
+          (async () => {
+            let failed = false;
+            for (const fn of FUNCTIONS) {
+              const cur = await fetch(`https://api.supabase.com/v1/projects/${REF}/functions/${fn.slug}`, { headers: H });
+              if (!cur.ok) {
+                console.error(`${fn.slug}: no se pudo leer la function actual -> ${cur.status} ${(await cur.text()).slice(0, 300)}`);
+                failed = true;
+                continue;
+              }
+              const meta = await cur.json();
+              const verifyJwt = meta.verify_jwt;
+              if (typeof verifyJwt !== 'boolean') {
+                console.error(`${fn.slug}: la API no devolvio verify_jwt; no se despliega para no cambiarlo a ciegas.`);
+                failed = true;
+                continue;
+              }
+
+              const body = fs.readFileSync(fn.file, 'utf8');
+              const res = await fetch(`https://api.supabase.com/v1/projects/${REF}/functions/${fn.slug}`, {
+                method: 'PATCH',
+                headers: H,
+                body: JSON.stringify({ slug: fn.slug, name: fn.slug, body, verify_jwt: verifyJwt }),
+              });
+              const txt = await res.text();
+              console.log(`${fn.slug}: [${res.status}] verify_jwt=${verifyJwt} ${txt.slice(0, 200)}`);
+              if (!res.ok) failed = true;
+            }
+            if (failed) process.exit(1);
+          })();
+          NODE
+
+      - name: Comprobar que el feed ya NO se lee sin sesion
+        run: |
+          set -e
+          ANON=$(grep -oE 'eyJ[A-Za-z0-9._-]+' src/config/supabase.ts | head -1)
+          URL="https://$PROJECT_REF.supabase.co/rest/v1"
+          fallo=0
+          for t in yayika_community_posts yayika_community_comments yayika_community_reactions; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$URL/$t?select=*&limit=1" -H "apikey: $ANON")
+            echo "  $t -> HTTP $code"
+            if [ "$code" != "401" ]; then
+              echo "::error::$t sigue respondiendo $code sin sesion; se esperaba 401."
+              fallo=1
+            fi
+          done
+          # Un usuario con sesion sigue necesitando leer el feed: la function
+          # ai-community usa service_role, asi que esto no la afecta.
+          if [ "$fallo" != "0" ]; then exit 1; fi
+          echo "El feed ya exige sesion."
+
+      - name: Resumen
+        if: always()
+        run: |
+          {
+            echo "### Despliegue de seguridad"
+            echo ""
+            echo "- migracion 017 (feed solo para sesiones)"
+            echo "- streak-insurance, ai-community, stripe-webhook redesplegadas"
+            echo "- verify_jwt preservado en cada una"
+          } >> "$GITHUB_STEP_SUMMARY"
