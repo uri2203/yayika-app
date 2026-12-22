@@ -5,11 +5,13 @@ const PAT = requireEnv('SUPABASE_ACCESS_TOKEN');
 const PROJECT_REF = process.env.SUPABASE_PROJECT_REF || 'odbhxiymteppgaqqdsoy';
 
 // JWT verification is enabled by default. Only functions that cannot receive a
-// Supabase JWT are exempt. In particular, stripe-webhook authenticates with the
-// Stripe signature and must stay public at the gateway.
-const VERIFY_JWT = {
-  'stripe-webhook': false,
-};
+// Supabase JWT are exempt.
+//
+// stripe-webhook is deliberately absent: its canonical source lives in the
+// uri2203/yayika repo (supabase/functions/stripe-webhook), which is what is
+// deployed. Deploying it from here used to overwrite the live payments webhook
+// with a divergent, shorter copy.
+const VERIFY_JWT = {};
 
 function shouldVerifyJwt(slug) {
   return VERIFY_JWT[slug] !== false;
@@ -42,10 +44,7 @@ async function updateFunction(slug) {
 }
 
 async function main() {
-  // Update existing stripe-webhook
-  await updateFunction('stripe-webhook');
-
-  // Also update retention-check-in and send-push-notifications and seasonal-events
+  // Update retention-check-in and send-push-notifications and seasonal-events
   for (const fn of ['retention-check-in', 'send-push-notifications', 'seasonal-events', 'retention-projection', 'retention-circle', 'ai-onboarding']) {
     const file = 'supabase/functions/' + fn + '/index.ts';
     if (fs.existsSync(file)) {
