@@ -13,10 +13,36 @@ const INSURANCE_PLANS = [
   { id: "shield", days: 1, priceCents: 199, currency: "usd", payment_url: "https://buy.stripe.com/7sY00dg1f3Ds2RA1dd1oI08", title: { es: "Escudo de Racha", en: "Streak Shield", pt: "Escudo de Sequência", fr: "Bouclier de Série", de: "Serien-Schild" }, isShield: true },
 ];
 
+// Returns a Stripe secret key, or "" when none of the configured secrets holds
+// one. It must NEVER return a value that is not a Stripe key: this function
+// used to fall back to SERVICE_ROLE_KEY unconditionally, so a Supabase
+// service_role JWT would have been sent to api.stripe.com as a bearer token --
+// and because that JWT is truthy, the `if (!key)` guard below would not have
+// caught it.
+//
+// Secrets are searched twice: first for an unrestricted sk_ key, then for a
+// restricted rk_ one, because STRIPE_SECRET_KEY currently holds an EXPIRED
+// rk_live_ key while a working sk_live_ one was parked in a secret
+// misleadingly named SERVICE_ROLE_KEY.
+//
+// TODO(ops): move the working sk_live_ key into STRIPE_SECRET_KEY, then delete
+// the SERVICE_ROLE_KEY entry from the list below.
+function isStripeSecretKey(value: string, prefix: "sk" | "rk"): boolean {
+  return value.startsWith(`${prefix}_live_`) || value.startsWith(`${prefix}_test_`);
+}
+
 function stripeKeyFromEnv(): string {
-  const primary = Deno.env.get("STRIPE_SECRET_KEY") ?? "";
-  if (primary.startsWith("sk_live_") || primary.startsWith("sk_test_")) return primary;
-  return Deno.env.get("SERVICE_ROLE_KEY") ?? "";
+  const candidates = [
+    Deno.env.get("STRIPE_SECRET_KEY") ?? "",
+    Deno.env.get("SERVICE_ROLE_KEY") ?? "",
+  ];
+  for (const prefix of ["sk", "rk"] as const) {
+    for (const candidate of candidates) {
+      if (isStripeSecretKey(candidate, prefix)) return candidate;
+    }
+  }
+  console.error("No Stripe secret key configured; payment verification unavailable");
+  return "";
 }
 
 async function verifyInsurancePayment(
