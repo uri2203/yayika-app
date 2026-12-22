@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Relanzamiento con el APK que incluye check-in emocional y notificaciones.
+// Verificación sobre APK universal (ARM64 + ARMv7 + x86_64).
 /**
  * Prueba REAL de UI de la app Yayika en Android (Appium + UiAutomator2).
  * Para cada idioma: instala el APK, hace login con la cuenta de prueba,
