@@ -6,9 +6,8 @@ const PROJECT_REF = process.env.SUPABASE_PROJECT_REF || 'odbhxiymteppgaqqdsoy';
 
 // These functions are called from the app with a session token or from pg_cron
 // with the service_role token, so the gateway can verify the JWT.
-const VERIFY_JWT = {
-  'stripe-webhook': false,
-};
+// stripe-webhook is not listed here: it is deployed from the uri2203/yayika repo.
+const VERIFY_JWT = {};
 
 function shouldVerifyJwt(slug) {
   return VERIFY_JWT[slug] !== false;

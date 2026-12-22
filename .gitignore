@@ -12,3 +12,5 @@ web-build/
 .env
 qa/results/
 .kotlin/
+
+supabase/.temp/
