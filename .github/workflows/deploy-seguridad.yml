@@ -8,8 +8,15 @@ name: Desplegar seguridad (migracion 017 + functions)
 #
 # Se lanza a mano: Actions -> este workflow -> Run workflow.
 
+# Se lanza de dos maneras, a proposito: con el boton (Run workflow) o
+# empujando un cambio a este propio archivo. Lo segundo existe porque el PAT
+# del proyecto puede hacer push pero no tiene Actions: write, asi que no puede
+# usar workflow_dispatch; es el mismo patron que deploy-notifications.yml.
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/deploy-seguridad.yml'
 
 permissions:
   contents: read
