@@ -1,15 +1,30 @@
-name: Desplegar seguridad (migracion 017 + functions)
+name: Desplegar Yayika (migraciones + functions)
 
-# Despliega de una vez los arreglos de seguridad del 22-dic. Las piezas viven
-# en dos repos: la migracion 017 y streak-insurance aqui, ai-community y
-# stripe-webhook en uri2203/yayika. Este workflow saca los dos (yayika es
-# publico, basta el token por defecto) para que el secreto haga falta en un
-# solo sitio.
+# Un solo despliegue para todo lo de la revision del 22-23 dic, en orden:
+#   1. Migraciones 014 (idempotencia del webhook), 017 (feed solo con sesion)
+#      y 018 (bloqueo de planes, saldos, roles y circulos). Las tres se pueden
+#      correr mas de una vez.
+#   2. Functions: las que ya existen se actualizan conservando su verify_jwt
+#      (stripe-webhook DEBE seguir publico: Stripe no manda JWT); billing-portal
+#      es nueva y se crea con verify_jwt=true.
+#   3. Comprobaciones en vivo: el feed pide sesion, stripe-webhook sigue
+#      respondiendo a Stripe sin JWT, y nadie anonimo puede disparar el push.
 #
-# Se lanza a mano: Actions -> este workflow -> Run workflow.
+# Piezas en dos repos: migraciones y functions de la app aqui; stripe-webhook,
+# billing-portal, course-content y ai-community en uri2203/yayika (publico).
+#
+# Requiere el secreto SUPABASE_ACCESS_TOKEN (supabase.com/dashboard/account/tokens).
+# Se lanza a mano: Actions -> este workflow -> Run workflow, y hay que marcar
+# que ya existe un respaldo de la base de hoy.
 
 on:
   workflow_dispatch:
+    inputs:
+      respaldo_confirmado:
+        description: 'Confirmo que hay un respaldo de la base de hoy (Database -> Backups)'
+        type: boolean
+        required: true
+        default: false
 
 permissions:
   contents: read
@@ -24,8 +39,14 @@ env:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
+      - name: Exigir respaldo
+        if: ${{ !inputs.respaldo_confirmado }}
+        run: |
+          echo "::error::Marca 'respaldo_confirmado' solo despues de sacar un respaldo de la base. La migracion 018 cambia permisos y llaves foraneas."
+          exit 1
+
       - uses: actions/checkout@v4
 
       - uses: actions/checkout@v4
@@ -47,114 +68,156 @@ jobs:
           fi
           echo "Secreto presente."
 
-      - name: Comprobar que los archivos estan donde se espera
+      - name: Comprobar que todas las piezas estan
         run: |
           set -e
-          test -f supabase/migrations/017_community_read_authenticated.sql
-          test -f supabase/functions/streak-insurance/index.ts
-          test -f web/supabase/functions/ai-community/index.ts
-          test -f web/supabase/functions/stripe-webhook/index.ts
-          echo "Las 4 piezas estan."
+          for f in \
+            supabase/migrations/014_processed_events.sql \
+            supabase/migrations/017_community_read_authenticated.sql \
+            supabase/migrations/018_lockdown_money_and_roles.sql \
+            supabase/functions/streak-insurance/index.ts \
+            supabase/functions/streak-leaderboard/index.ts \
+            supabase/functions/account-deletion/index.ts \
+            web/supabase/functions/ai-community/index.ts \
+            web/supabase/functions/stripe-webhook/index.ts \
+            web/supabase/functions/billing-portal/index.ts \
+            web/supabase/functions/course-content/index.ts ; do
+            test -f "$f" || { echo "::error::Falta $f"; exit 1; }
+          done
+          echo "Las 10 piezas estan."
 
-      - name: Aplicar migracion 017 (cerrar el feed a sesiones)
+      - name: Aplicar migraciones 014, 017 y 018 (en ese orden)
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
           node - <<'NODE'
           const fs = require('fs');
-          const sql = fs.readFileSync('supabase/migrations/017_community_read_authenticated.sql', 'utf8');
-          fetch(`https://api.supabase.com/v1/projects/${process.env.PROJECT_REF}/database/query`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${process.env.SUPABASE_ACCESS_TOKEN}`
-            },
-            body: JSON.stringify({ query: sql })
-          }).then(async r => {
-            const t = await r.text();
-            console.log(`migracion 017 -> ${r.status} ${t.slice(0, 500)}`);
-            if (!r.ok) process.exit(1);
-          }).catch(e => { console.error(e); process.exit(1); });
+          const files = [
+            'supabase/migrations/014_processed_events.sql',
+            'supabase/migrations/017_community_read_authenticated.sql',
+            'supabase/migrations/018_lockdown_money_and_roles.sql',
+          ];
+          (async () => {
+            for (const f of files) {
+              const r = await fetch(`https://api.supabase.com/v1/projects/${process.env.PROJECT_REF}/database/query`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.SUPABASE_ACCESS_TOKEN}` },
+                body: JSON.stringify({ query: fs.readFileSync(f, 'utf8') }),
+              });
+              const t = await r.text();
+              console.log(`${f} -> ${r.status} ${t.slice(0, 400)}`);
+              if (!r.ok) { console.error(`::error::Fallo ${f}; las siguientes no se aplicaron.`); process.exit(1); }
+            }
+          })().catch(e => { console.error(e); process.exit(1); });
           NODE
 
-      - name: Desplegar las 3 functions preservando verify_jwt
+      - name: Desplegar functions (verify_jwt conservado; billing-portal nueva)
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
           node - <<'NODE'
           const fs = require('fs');
           const REF = process.env.PROJECT_REF;
-          const TOKEN = process.env.SUPABASE_ACCESS_TOKEN;
-          const H = { 'Content-Type': 'application/json', Authorization: `Bearer ${TOKEN}` };
-
-          // stripe-webhook se autentica con la firma de Stripe y DEBE seguir
-          // publico en la puerta de enlace: si se despliega con verify_jwt a
-          // true, Stripe deja de poder llamarlo y los pagos se rompen. Por eso
-          // se lee el valor actual y se vuelve a enviar igual, en vez de
-          // asumirlo.
+          const H = { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.SUPABASE_ACCESS_TOKEN}` };
+          // verify_jwt para functions que aun no existen. Las existentes
+          // conservan el valor que ya tienen en produccion.
           const FUNCTIONS = [
-            { slug: 'streak-insurance', file: 'supabase/functions/streak-insurance/index.ts' },
-            { slug: 'ai-community',     file: 'web/supabase/functions/ai-community/index.ts' },
-            { slug: 'stripe-webhook',   file: 'web/supabase/functions/stripe-webhook/index.ts' },
+            { slug: 'stripe-webhook',     file: 'web/supabase/functions/stripe-webhook/index.ts', mustBePublic: true },
+            { slug: 'billing-portal',     file: 'web/supabase/functions/billing-portal/index.ts', newVerifyJwt: true },
+            { slug: 'course-content',     file: 'web/supabase/functions/course-content/index.ts' },
+            { slug: 'ai-community',       file: 'web/supabase/functions/ai-community/index.ts' },
+            { slug: 'streak-insurance',   file: 'supabase/functions/streak-insurance/index.ts' },
+            { slug: 'streak-leaderboard', file: 'supabase/functions/streak-leaderboard/index.ts', newVerifyJwt: true },
+            { slug: 'account-deletion',   file: 'supabase/functions/account-deletion/index.ts', newVerifyJwt: true },
           ];
-
           (async () => {
             let failed = false;
             for (const fn of FUNCTIONS) {
-              const cur = await fetch(`https://api.supabase.com/v1/projects/${REF}/functions/${fn.slug}`, { headers: H });
-              if (!cur.ok) {
-                console.error(`${fn.slug}: no se pudo leer la function actual -> ${cur.status} ${(await cur.text()).slice(0, 300)}`);
-                failed = true;
-                continue;
-              }
-              const meta = await cur.json();
-              const verifyJwt = meta.verify_jwt;
-              if (typeof verifyJwt !== 'boolean') {
-                console.error(`${fn.slug}: la API no devolvio verify_jwt; no se despliega para no cambiarlo a ciegas.`);
-                failed = true;
-                continue;
-              }
-
               const body = fs.readFileSync(fn.file, 'utf8');
-              const res = await fetch(`https://api.supabase.com/v1/projects/${REF}/functions/${fn.slug}`, {
-                method: 'PATCH',
-                headers: H,
-                body: JSON.stringify({ slug: fn.slug, name: fn.slug, body, verify_jwt: verifyJwt }),
-              });
-              const txt = await res.text();
-              console.log(`${fn.slug}: [${res.status}] verify_jwt=${verifyJwt} ${txt.slice(0, 200)}`);
+              const cur = await fetch(`https://api.supabase.com/v1/projects/${REF}/functions/${fn.slug}`, { headers: H });
+              let res;
+              if (cur.status === 404) {
+                if (typeof fn.newVerifyJwt !== 'boolean') {
+                  console.error(`::error::${fn.slug} no existe en produccion y no tiene verify_jwt definido; no se crea a ciegas.`);
+                  failed = true; continue;
+                }
+                res = await fetch(`https://api.supabase.com/v1/projects/${REF}/functions`, {
+                  method: 'POST', headers: H,
+                  body: JSON.stringify({ slug: fn.slug, name: fn.slug, body, verify_jwt: fn.newVerifyJwt }),
+                });
+                console.log(`${fn.slug}: creada [${res.status}] verify_jwt=${fn.newVerifyJwt} ${(await res.text()).slice(0, 200)}`);
+              } else if (cur.ok) {
+                const meta = await cur.json();
+                if (typeof meta.verify_jwt !== 'boolean') {
+                  console.error(`::error::${fn.slug}: la API no devolvio verify_jwt; no se despliega para no cambiarlo a ciegas.`);
+                  failed = true; continue;
+                }
+                if (fn.mustBePublic && meta.verify_jwt) {
+                  console.error(`::error::${fn.slug} tiene verify_jwt=true en produccion: Stripe no puede llamarlo. Revisalo antes de desplegar.`);
+                  failed = true; continue;
+                }
+                res = await fetch(`https://api.supabase.com/v1/projects/${REF}/functions/${fn.slug}`, {
+                  method: 'PATCH', headers: H,
+                  body: JSON.stringify({ slug: fn.slug, name: fn.slug, body, verify_jwt: meta.verify_jwt }),
+                });
+                console.log(`${fn.slug}: actualizada [${res.status}] verify_jwt=${meta.verify_jwt} ${(await res.text()).slice(0, 200)}`);
+              } else {
+                console.error(`::error::${fn.slug}: no se pudo leer -> ${cur.status} ${(await cur.text()).slice(0, 300)}`);
+                failed = true; continue;
+              }
               if (!res.ok) failed = true;
             }
             if (failed) process.exit(1);
-          })();
+          })().catch(e => { console.error(e); process.exit(1); });
           NODE
 
-      - name: Comprobar que el feed ya NO se lee sin sesion
+      - name: Comprobaciones en vivo
         run: |
           set -e
           ANON=$(grep -oE 'eyJ[A-Za-z0-9._-]+' src/config/supabase.ts | head -1)
-          URL="https://$PROJECT_REF.supabase.co/rest/v1"
+          BASE="https://$PROJECT_REF.supabase.co"
           fallo=0
+
+          # 1. El feed de comunidad pide sesion.
           for t in yayika_community_posts yayika_community_comments yayika_community_reactions; do
-            code=$(curl -s -o /dev/null -w '%{http_code}' "$URL/$t?select=*&limit=1" -H "apikey: $ANON")
-            echo "  $t -> HTTP $code"
-            if [ "$code" != "401" ]; then
-              echo "::error::$t sigue respondiendo $code sin sesion; se esperaba 401."
-              fallo=1
-            fi
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/rest/v1/$t?select=*&limit=1" -H "apikey: $ANON")
+            echo "  $t sin sesion -> HTTP $code"
+            [ "$code" = "401" ] || { echo "::error::$t responde $code sin sesion; se esperaba 401."; fallo=1; }
           done
-          # Un usuario con sesion sigue necesitando leer el feed: la function
-          # ai-community usa service_role, asi que esto no la afecta.
+
+          # 2. stripe-webhook sigue publico: sin JWT y sin firma debe contestar
+          #    400 desde la propia function, no 401 de la puerta de enlace.
+          code=$(curl -s -o /tmp/wh.txt -w '%{http_code}' -X POST "$BASE/functions/v1/stripe-webhook" -H 'Content-Type: application/json' -d '{}')
+          echo "  stripe-webhook sin JWT -> HTTP $code $(head -c 120 /tmp/wh.txt)"
+          [ "$code" = "400" ] || { echo "::error::stripe-webhook respondio $code; Stripe necesita que conteste sin JWT (400 sin firma)."; fallo=1; }
+
+          # 3. Nadie anonimo dispara el push matutino a todas.
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE/rest/v1/rpc/yayika_morning_push_job" -H "apikey: $ANON" -H "Authorization: Bearer $ANON" -H 'Content-Type: application/json' -d '{}')
+          echo "  rpc yayika_morning_push_job con anon -> HTTP $code"
+          case "$code" in 401|403|404) ;; *) echo "::error::el push matutino responde $code a anon."; fallo=1;; esac
+
+          # 4. Una suscripcion no se puede escribir con la anon key.
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE/rest/v1/yayika_subscriptions" -H "apikey: $ANON" -H "Authorization: Bearer $ANON" -H 'Content-Type: application/json' -d '{"plan":"diamante","status":"active"}')
+          echo "  insertar suscripcion con anon -> HTTP $code"
+          case "$code" in 401|403) ;; *) echo "::error::yayika_subscriptions acepto un insert anonimo ($code)."; fallo=1;; esac
+
+          # 5. billing-portal existe y pide sesion.
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE/functions/v1/billing-portal" -H "apikey: $ANON" -H "Authorization: Bearer $ANON" -H 'Content-Type: application/json' -d '{}')
+          echo "  billing-portal con anon -> HTTP $code"
+          [ "$code" = "401" ] || { echo "::error::billing-portal respondio $code con anon; se esperaba 401."; fallo=1; }
+
           if [ "$fallo" != "0" ]; then exit 1; fi
-          echo "El feed ya exige sesion."
+          echo "Todo en orden."
 
       - name: Resumen
         if: always()
         run: |
           {
-            echo "### Despliegue de seguridad"
+            echo "### Despliegue de Yayika"
             echo ""
-            echo "- migracion 017 (feed solo para sesiones)"
-            echo "- streak-insurance, ai-community, stripe-webhook redesplegadas"
-            echo "- verify_jwt preservado en cada una"
+            echo "- Migraciones 014, 017 y 018"
+            echo "- Functions: stripe-webhook, billing-portal (nueva), course-content, ai-community, streak-insurance, streak-leaderboard, account-deletion"
+            echo "- verify_jwt conservado en las existentes; stripe-webhook comprobado publico"
+            echo ""
+            echo "Sigue en Stripe (no lo hace este workflow): eventos async_payment_succeeded/failed, invoice.paid y charge.refunded en el webhook; portal de clientes con cancelar; metadata.plan y metadata.product_key; mover la sk_live a STRIPE_SECRET_KEY."
           } >> "$GITHUB_STEP_SUMMARY"

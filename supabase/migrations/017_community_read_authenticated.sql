@@ -23,6 +23,7 @@
 
 -- 1. Posts
 DROP POLICY IF EXISTS "Anyone can view community posts" ON public.yayika_community_posts;
+DROP POLICY IF EXISTS "Signed-in users can view community posts" ON public.yayika_community_posts;
 CREATE POLICY "Signed-in users can view community posts"
   ON public.yayika_community_posts FOR SELECT
   TO authenticated
@@ -30,6 +31,7 @@ CREATE POLICY "Signed-in users can view community posts"
 
 -- 2. Reactions
 DROP POLICY IF EXISTS "Anyone can view reactions" ON public.yayika_community_reactions;
+DROP POLICY IF EXISTS "Signed-in users can view reactions" ON public.yayika_community_reactions;
 CREATE POLICY "Signed-in users can view reactions"
   ON public.yayika_community_reactions FOR SELECT
   TO authenticated
@@ -37,6 +39,7 @@ CREATE POLICY "Signed-in users can view reactions"
 
 -- 3. Comments
 DROP POLICY IF EXISTS "Anyone can view comments" ON public.yayika_community_comments;
+DROP POLICY IF EXISTS "Signed-in users can view comments" ON public.yayika_community_comments;
 CREATE POLICY "Signed-in users can view comments"
   ON public.yayika_community_comments FOR SELECT
   TO authenticated
