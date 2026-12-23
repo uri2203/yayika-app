@@ -44,12 +44,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const fetchUserExtras = useCallback(async (userId: string) => {
     try {
-      const [profileData, progressData] = await Promise.all([
+      // allSettled, no all: con Promise.all un fallo de getProfile tumbaba
+      // TAMBIEN a getProgress, porque el catch se comia las dos y ninguna se
+      // llegaba a asignar. Eso es justo lo que pasaba en produccion mientras
+      // getProfile pedia select('*') y recibia 403: toda usuaria con sesion
+      // se quedaba con profile Y progress en null, con un solo console.warn.
+      const [perfil, progreso] = await Promise.allSettled([
         getProfile(userId),
         getProgress(userId),
       ]);
-      setProfile(profileData);
-      setProgress(progressData);
+      if (perfil.status === 'fulfilled') setProfile(perfil.value as any);
+      else console.warn('[AuthContext] no se pudo cargar el perfil:', perfil.reason);
+      if (progreso.status === 'fulfilled') setProgress(progreso.value as any);
+      else console.warn('[AuthContext] no se pudo cargar el progreso:', progreso.reason);
     } catch (err) {
       console.warn('[AuthContext] Failed to fetch user extras:', err);
     }

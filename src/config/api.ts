@@ -334,10 +334,22 @@ export async function reportPost(postId: string, reason: string) {
 }
 
 // ──── Direct Supabase Queries ────────────────────────
+
+// Columnas de yayika_profiles que el rol `authenticated` puede leer.
+// NO se puede usar select('*'): el SELECT esta concedido por COLUMNA, no sobre
+// la tabla, asi que pedir * da 403 (42501). Quedan fuera a proposito email,
+// current_cycle_day, cycle_length, is_banned, lang y legal_accepted_at, porque
+// la politica de lectura es USING (true) para authenticated: concederlas aqui
+// las abriria a cualquier usuaria con sesion, no solo a la dueña.
+const PROFILE_COLUMNS =
+  'id, user_id, full_name, city, country_code, currency_code, avatar_url, ' +
+  'avatar_color, badge_showcase, prestige_level, onboarding_completed, ' +
+  'notifications_enabled, created_at, updated_at';
+
 export async function getProfile(userId: string) {
   const { data, error } = await supabase
     .from('yayika_profiles')
-    .select('*')
+    .select(PROFILE_COLUMNS)
     .eq('id', userId)
     .single();
   if (error) throw error;
@@ -577,7 +589,7 @@ export async function getSubscriptions(userId: string) {
 export async function getAffiliate(userId: string) {
   const { data, error } = await supabase
     .from('yayika_profiles')
-    .select('*')
+    .select(PROFILE_COLUMNS)
     .eq('id', userId)
     .single();
   if (error && error.code !== 'PGRST116') throw error;
