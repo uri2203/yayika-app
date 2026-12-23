@@ -1,7 +1,12 @@
 -- ============================================================================
 -- 018 — Lock money, plans, roles and circles against client-side tampering
 -- Prepared: 2026-12-23 (launch review)
--- Status: NOT APPLIED. Run in the Supabase SQL editor after a backup.
+-- Status: APPLIED 2026-12-23 (via Management API, HTTP 201). Verificado:
+--         6/6 funciones y 6/6 triggers creados; EXECUTE de yayika_morning_push_job
+--         revocado a anon y authenticated; INSERT/UPDATE/DELETE revocados a
+--         anon y authenticated en yayika_subscriptions y yayika_purchases.
+--         Sin regresiones: con sesion siguen en 200 el perfil, el progreso,
+--         los circulos (ya sin recursion), sus miembros y comunidad.
 --         Safe to run more than once. Tables that are not created by any
 --         migration in this repo are guarded with to_regclass(), so the file
 --         runs on databases where they don't exist.
