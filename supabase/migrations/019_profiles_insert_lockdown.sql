@@ -1,0 +1,28 @@
+-- Cierra el INSERT abierto en yayika_profiles.
+--
+-- Estado medido en produccion el 23-dic-2026 (pg_policies):
+--
+--   [INSERT] "Admin can insert profiles"      roles={public}  with_check: true
+--   [INSERT] "Users can insert own profile"   roles={public}  with_check: (auth.uid() = id)
+--
+-- La primera acepta CUALQUIER fila de CUALQUIER rol, anon incluido, que
+-- ademas tiene el privilegio INSERT sobre la tabla. O sea que con la clave
+-- publica (la que viaja dentro del APK) se podian insertar perfiles
+-- arbitrarios. La segunda politica es la correcta y se queda como esta.
+--
+-- Se ELIMINA en vez de restringirla a service_role porque service_role se
+-- salta el RLS por definicion: las altas del panel de administracion siguen
+-- funcionando igual sin ninguna politica que las ampare.
+--
+-- NO se tocan aqui ni la politica de SELECT (\"Users can view profiles\",
+-- USING (true)) ni los permisos de SELECT por columna que tiene anon: los
+-- usa la tabla de clasificacion PUBLICA de rankings.html, que lee
+-- id/full_name/avatar_url sin sesion. Cerrar eso es una decision de producto
+-- (que los nombres reales de las usuarias sean publicos), no un arreglo
+-- tecnico, y se deja aparte a proposito.
+--
+-- Para revertir:
+--   CREATE POLICY "Admin can insert profiles"
+--     ON public.yayika_profiles FOR INSERT WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Admin can insert profiles" ON public.yayika_profiles;
