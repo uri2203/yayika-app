@@ -12,13 +12,39 @@ serve(async (req) => {
   }
 
   try {
+    // Only signed-in members see the leaderboard. getUser rejects the anon
+    // key (it is a JWT too, so verify_jwt alone lets it through).
+    const authHeader = req.headers.get("Authorization") ?? "";
+    const userClient = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_ANON_KEY") ?? "",
+      { global: { headers: { Authorization: authHeader } } },
+    );
+    const { data: { user: caller } } = await userClient.auth.getUser();
+    if (!caller) {
+      return new Response(JSON.stringify({ error: "Authentication required" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
 
-    const { action, user_id, limit: queryLimit } = await req.json();
-    const limit = queryLimit || 20;
+    const body = await req.json().catch(() => ({}));
+    const action = body?.action;
+    // The caller's own rank comes from her token, never from the body.
+    const user_id = caller.id;
+    const requested = Number(body?.limit);
+    const limit = Number.isFinite(requested) && requested > 0 ? Math.min(Math.floor(requested), 50) : 20;
+
+    // First name + initial only, and never other members' ids or emails.
+    const publicName = (fullName: unknown): string | null => {
+      const parts = String(fullName ?? "").trim().split(/\s+/).filter(Boolean);
+      if (!parts.length) return null;
+      return parts.length > 1 ? `${parts[0]} ${parts[1].charAt(0).toUpperCase()}.` : parts[0];
+    };
 
     if (action === "get_streak_leaderboard") {
       const { data: progressRows, error } = await supabase
@@ -38,8 +64,8 @@ serve(async (req) => {
       const profileMap = new Map((profiles || []).map((p) => [p.id, p]));
 
       const leaderboard = (progressRows || []).map((r) => ({
-        user_id: r.user_id,
-        display_name: profileMap.get(r.user_id)?.full_name || null,
+        is_me: r.user_id === user_id,
+        display_name: publicName(profileMap.get(r.user_id)?.full_name),
         streak: r.streak_days,
         xp: r.xp_total,
         avatar_url: profileMap.get(r.user_id)?.avatar_url || null,
@@ -83,8 +109,8 @@ serve(async (req) => {
       const profileMap = new Map((profiles || []).map((p) => [p.id, p]));
 
       const leaderboard = (progressRows || []).map((r) => ({
-        user_id: r.user_id,
-        display_name: profileMap.get(r.user_id)?.full_name || null,
+        is_me: r.user_id === user_id,
+        display_name: publicName(profileMap.get(r.user_id)?.full_name),
         streak: r.streak_days,
         xp: r.xp_total,
         avatar_url: profileMap.get(r.user_id)?.avatar_url || null,

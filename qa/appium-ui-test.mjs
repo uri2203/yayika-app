@@ -14,8 +14,14 @@ const APK = process.env.YAYIKA_APK || path.resolve('android/app/build/outputs/ap
 const OUT = path.resolve('qa/results/ui');
 fs.mkdirSync(OUT, { recursive: true });
 
-const EMAIL = process.env.YAYIKA_TEST_EMAIL || 'test@yayika.com';
-const PASSWORD = process.env.YAYIKA_TEST_PASSWORD || 'Yayika2026';
+// Credenciales de la cuenta de prueba: SOLO por variables de entorno
+// (en CI vienen de los secrets YAYIKA_TEST_EMAIL / YAYIKA_TEST_PASSWORD).
+const EMAIL = process.env.YAYIKA_TEST_EMAIL;
+const PASSWORD = process.env.YAYIKA_TEST_PASSWORD;
+if (!EMAIL || !PASSWORD) {
+  console.error('Faltan YAYIKA_TEST_EMAIL / YAYIKA_TEST_PASSWORD (en CI: agrega los secrets del repo).');
+  process.exit(1);
+}
 const SUPABASE_URL = 'https://odbhxiymteppgaqqdsoy.supabase.co';
 const ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9kYmh4aXltdGVwcGdhcXFkc295Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAwOTc1NjUsImV4cCI6MjA5NTY3MzU2NX0.-AMG1zoszc05NJjAkXmm7kCZJuN3RA2OIzZRs221gkc';
 const MOOD_LABELS = {
