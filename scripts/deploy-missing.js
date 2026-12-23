@@ -1,3 +1,17 @@
+// NO USAR PARA DESPLEGAR: este script sube el codigo con
+// PATCH /v1/projects/{ref}/functions/{slug} y el campo body, y esa API ya no
+// construye un bundle que arranque. El 23-dic-2026 se desplegaron asi
+// ai-community y streak-insurance y las dos quedaron en BOOT_ERROR (503) en
+// produccion hasta redesplegarlas con el CLI.
+//
+// Usa el CLI, que si construye el bundle:
+//   supabase functions deploy <slug> --project-ref odbhxiymteppgaqqdsoy
+//   (anade --no-verify-jwt para stripe-webhook)
+// o lanza el workflow .github/workflows/deploy-seguridad.yml
+if (!process.env.FORZAR_DESPLIEGUE_ROTO) {
+  console.error("Este script deja las functions en BOOT_ERROR. Usa: supabase functions deploy <slug> --project-ref odbhxiymteppgaqqdsoy");
+  process.exit(1);
+}
 const https = require('https');
 const fs = require('fs');
 const { requireEnv } = require('./_env');

@@ -84,58 +84,42 @@ jobs:
           }).catch(e => { console.error(e); process.exit(1); });
           NODE
 
-      - name: Desplegar las 3 functions preservando verify_jwt
+      # El metodo anterior (PATCH /v1/projects/{ref}/functions/{slug} con el
+      # codigo en el campo body) DEJA LA FUNCTION SIN ARRANCAR: el 23-dic se
+      # desplegaron asi ai-community y streak-insurance y las dos quedaron en
+      # BOOT_ERROR (503) hasta redesplegarlas con el CLI. Esa API ya no
+      # construye un bundle valido; el CLI si.
+      #
+      # stripe-webhook necesita --no-verify-jwt: se autentica con la firma de
+      # Stripe y debe seguir publico en la puerta de enlace.
+      - name: Instalar Supabase CLI
+        run: npm install -g supabase --no-audit --no-fund
+
+      - name: Desplegar las 3 functions
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
-          node - <<'NODE'
-          const fs = require('fs');
-          const REF = process.env.PROJECT_REF;
-          const TOKEN = process.env.SUPABASE_ACCESS_TOKEN;
-          const H = { 'Content-Type': 'application/json', Authorization: `Bearer ${TOKEN}` };
+          set -e
+          supabase functions deploy streak-insurance --project-ref "$PROJECT_REF"
+          cd web
+          supabase functions deploy ai-community --project-ref "$PROJECT_REF"
+          supabase functions deploy stripe-webhook --project-ref "$PROJECT_REF" --no-verify-jwt
 
-          // stripe-webhook se autentica con la firma de Stripe y DEBE seguir
-          // publico en la puerta de enlace: si se despliega con verify_jwt a
-          // true, Stripe deja de poder llamarlo y los pagos se rompen. Por eso
-          // se lee el valor actual y se vuelve a enviar igual, en vez de
-          // asumirlo.
-          const FUNCTIONS = [
-            { slug: 'streak-insurance', file: 'supabase/functions/streak-insurance/index.ts' },
-            { slug: 'ai-community',     file: 'web/supabase/functions/ai-community/index.ts' },
-            { slug: 'stripe-webhook',   file: 'web/supabase/functions/stripe-webhook/index.ts' },
-          ];
-
-          (async () => {
-            let failed = false;
-            for (const fn of FUNCTIONS) {
-              const cur = await fetch(`https://api.supabase.com/v1/projects/${REF}/functions/${fn.slug}`, { headers: H });
-              if (!cur.ok) {
-                console.error(`${fn.slug}: no se pudo leer la function actual -> ${cur.status} ${(await cur.text()).slice(0, 300)}`);
-                failed = true;
-                continue;
-              }
-              const meta = await cur.json();
-              const verifyJwt = meta.verify_jwt;
-              if (typeof verifyJwt !== 'boolean') {
-                console.error(`${fn.slug}: la API no devolvio verify_jwt; no se despliega para no cambiarlo a ciegas.`);
-                failed = true;
-                continue;
-              }
-
-              const body = fs.readFileSync(fn.file, 'utf8');
-              const res = await fetch(`https://api.supabase.com/v1/projects/${REF}/functions/${fn.slug}`, {
-                method: 'PATCH',
-                headers: H,
-                body: JSON.stringify({ slug: fn.slug, name: fn.slug, body, verify_jwt: verifyJwt }),
-              });
-              const txt = await res.text();
-              console.log(`${fn.slug}: [${res.status}] verify_jwt=${verifyJwt} ${txt.slice(0, 200)}`);
-              if (!res.ok) failed = true;
-            }
-            if (failed) process.exit(1);
-          })();
-          NODE
-
+      - name: Comprobar que las 3 functions ARRANCAN
+        run: |
+          set -e
+          ANON=$(grep -oE "eyJ[A-Za-z0-9._-]+" src/config/supabase.ts | head -1)
+          fallo=0
+          for f in ai-community streak-insurance stripe-webhook; do
+            cuerpo=$(curl -s -X POST "https://$PROJECT_REF.supabase.co/functions/v1/$f" -H "apikey: $ANON" -H "Authorization: Bearer $ANON" -H "Content-Type: application/json" --data "{}")
+            if echo "$cuerpo" | grep -q BOOT_ERROR; then
+              echo "::error::$f quedo en BOOT_ERROR tras el despliegue."
+              fallo=1
+            else
+              echo "  $f arranca"
+            fi
+          done
+          if [ "$fallo" != "0" ]; then exit 1; fi
       - name: Comprobar que el feed ya NO se lee sin sesion
         run: |
           set -e
