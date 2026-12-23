@@ -14,3 +14,7 @@ qa/results/
 .kotlin/
 
 supabase/.temp/
+keystore.properties
+*.keystore.properties
+yayika-release.jks
+release.keystore

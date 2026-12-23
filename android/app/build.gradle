@@ -81,6 +81,47 @@ def enableMinifyInReleaseBuilds = (findProperty('android.enableMinifyInReleaseBu
  */
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
+// ---------------------------------------------------------------------------
+// Firma de publicacion.
+//
+// La clave NO vive en el repositorio. Se busca en dos sitios, por este orden:
+//
+//   1. android/keystore.properties  (equipo local; esta en .gitignore)
+//        storeFile=C:/Users/.../yayika-release.jks
+//        storePassword=...
+//        keyAlias=yayika
+//        keyPassword=...
+//
+//   2. Variables de entorno (para CI):
+//        YAYIKA_KEYSTORE_FILE, YAYIKA_KEYSTORE_PASSWORD,
+//        YAYIKA_KEY_ALIAS, YAYIKA_KEY_PASSWORD
+//
+// Si no hay ninguna de las dos,  sigue firmandose con la clave de
+// DEPURACION, como hasta ahora, para que compilar siga funcionando en
+// cualquier equipo y en CI sin secretos. Esa es la unica razon de la rama de
+// respaldo: un APK firmado asi sirve para PROBAR, no para Google Play, y no
+// puede actualizar una instalacion hecha con otra clave.
+// ---------------------------------------------------------------------------
+def releaseKeystoreProps = new Properties()
+def releaseKeystorePropsFile = rootProject.file('keystore.properties')
+if (releaseKeystorePropsFile.exists()) {
+    releaseKeystorePropsFile.withInputStream { releaseKeystoreProps.load(it) }
+}
+
+def releaseStorePath     = releaseKeystoreProps['storeFile']     ?: System.getenv('YAYIKA_KEYSTORE_FILE')
+def releaseStorePassword = releaseKeystoreProps['storePassword'] ?: System.getenv('YAYIKA_KEYSTORE_PASSWORD')
+def releaseKeyAlias      = releaseKeystoreProps['keyAlias']      ?: System.getenv('YAYIKA_KEY_ALIAS')
+def releaseKeyPassword   = releaseKeystoreProps['keyPassword']   ?: System.getenv('YAYIKA_KEY_PASSWORD')
+
+def hasReleaseKeystore = releaseStorePath && releaseStorePassword && releaseKeyAlias &&
+                         releaseKeyPassword && file(releaseStorePath).exists()
+
+if (hasReleaseKeystore) {
+    logger.lifecycle('[yayika] release se firmara con la clave de publicacion: ' + releaseStorePath)
+} else {
+    logger.lifecycle('[yayika] Sin clave de publicacion: release se firmara con la de DEPURACION (no vale para Google Play).')
+}
+
 android {
     ndkVersion rootProject.ext.ndkVersion
 
@@ -104,15 +145,21 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        if (hasReleaseKeystore) {
+            release {
+                storeFile file(releaseStorePath)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            signingConfig hasReleaseKeystore ? signingConfigs.release : signingConfigs.debug
             def enableShrinkResources = findProperty('android.enableShrinkResourcesInReleaseBuilds') ?: 'false'
             shrinkResources enableShrinkResources.toBoolean()
             minifyEnabled enableMinifyInReleaseBuilds
