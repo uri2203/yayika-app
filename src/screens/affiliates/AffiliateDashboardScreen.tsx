@@ -35,7 +35,11 @@ export default function AffiliateDashboardScreen({ navigation }: any) {
     try {
       const result = await aiGanaConYayika({ lang });
       setData(result);
-    } catch (err) {
+    } catch (err: any) {
+      // Antes era un catch vacio: el panel salia sin codigo y sin ganancias, y
+      // la afiliada creia que no habia referido a nadie.
+      console.error('[yayika] no se pudo cargar el panel de afiliadas:', err?.message ?? err);
+      Alert.alert(t('common_error'), t('aff_load_error'));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -51,37 +55,55 @@ export default function AffiliateDashboardScreen({ navigation }: any) {
     fetchData();
   }, [fetchData]);
 
+  // Devuelve true solo si de verdad se copio. En web, que no exista
+  // navigator.clipboard cuenta como fallo, no como exito.
+  const copiarAlPortapapeles = async (texto: string): Promise<boolean> => {
+    try {
+      if (Platform.OS === 'web') {
+        if (!navigator?.clipboard) return false;
+        await navigator.clipboard.writeText(texto);
+        return true;
+      }
+      const Clipboard = await import('expo-clipboard');
+      await Clipboard.setStringAsync(texto);
+      return true;
+    } catch (e: any) {
+      console.error('[yayika] no se pudo copiar al portapapeles:', e?.message ?? e);
+      return false;
+    }
+  };
+
   const handleCopyCode = async () => {
     const code = data?.dashboard?.referralCode;
     if (!code) return;
-    try {
-      if (Platform.OS === 'web') {
-        if (navigator.clipboard) await navigator.clipboard.writeText(code);
-      } else {
-        const Clipboard = await import('expo-clipboard');
-        await Clipboard.setStringAsync(code);
-      }
-    } catch { return; }
+    // Antes: en web, si no habia portapapeles el 'if' era falso, no lanzaba
+    // nada y se caia en el aviso de "copiado" -> la app MENTIA. Y si fallaba,
+    // 'catch { return; }' se iba sin decir ni pio. Ahora, si no se puede
+    // copiar, se le ensena el codigo para que lo copie a mano.
+    if (!(await copiarAlPortapapeles(code))) {
+      Alert.alert(t('aff_your_code'), `${code}
+
+${t('aff_copy_manual')}`);
+      return;
+    }
     Alert.alert(t('aff_copied'), `${t('aff_your_code')}: ${code}`);
   };
 
   const handleCopyLink = async () => {
     if (!referralLink) return;
-    try {
-      if (Platform.OS === 'web') {
-        if (navigator.clipboard) await navigator.clipboard.writeText(referralLink);
-      } else {
-        const Clipboard = await import('expo-clipboard');
-        await Clipboard.setStringAsync(referralLink);
-      }
-    } catch { return; }
+    if (!(await copiarAlPortapapeles(referralLink))) {
+      Alert.alert(t('aff_copy_link'), `${referralLink}
+
+${t('aff_copy_manual')}`);
+      return;
+    }
     Alert.alert(t('aff_copied'), t('aff_link_copied'));
   };
 
   const handleShare = async () => {
     try {
       const code = data?.dashboard?.referralCode ?? '';
-      const link = code ? `https://yayika.app/join/${code}` : '';
+      const link = code ? `https://yayika.com/Portales/?ref=${encodeURIComponent(code)}` : '';
       const message = t('aff_share_message').replace('{code}', code);
       await Share.share({ message: `${message} ${link}` });
     } catch {}
@@ -157,7 +179,7 @@ export default function AffiliateDashboardScreen({ navigation }: any) {
   }), [colors]);
 
   const referralLink = data?.dashboard?.referralCode
-    ? `https://yayika.app/join/${data.dashboard.referralCode}`
+    ? `https://yayika.com/Portales/?ref=${encodeURIComponent(data.dashboard.referralCode)}`
     : '';
   const stats = data?.dashboard
     ? [
