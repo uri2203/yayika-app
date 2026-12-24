@@ -39,7 +39,7 @@ export default function CircleChatScreen({ navigation, route }: any) {
       .then(setCircle)
       .catch((e) => {
         console.error('[yayika] no se pudo cargar el circulo:', e?.message ?? e);
-        avisarUnaVez('No pudimos cargar este círculo. Revisa tu conexión y vuelve a entrar.');
+        avisarUnaVez(t('circles_load_error'));
       });
   }, [circleId]);
 
@@ -51,7 +51,7 @@ export default function CircleChatScreen({ navigation, route }: any) {
     } catch (e: any) {
       // Antes era catch {}: los mensajes no aparecian y nadie decia nada.
       console.error('[yayika] no se pudieron cargar los mensajes:', e?.message ?? e);
-      avisarUnaVez('No pudimos cargar los mensajes. Revisa tu conexión.');
+      avisarUnaVez(t('circles_messages_error'));
     }
   }, [circleId]);
 
@@ -100,7 +100,7 @@ export default function CircleChatScreen({ navigation, route }: any) {
               // Antes era catch {}: si el borrado fallaba, el mensaje seguia
               // ahi y la usuaria creia que si se habia borrado.
               console.error('[yayika] no se pudo borrar el mensaje:', e?.message ?? e);
-              Alert.alert(t('common_error'), 'No pudimos borrar el mensaje. Inténtalo de nuevo.');
+              Alert.alert(t('common_error'), t('circles_delete_error'));
             }
           },
         },

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, ActivityIndicator , Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { typography, spacing, borderRadius } from '../../config/theme';
@@ -107,15 +107,31 @@ export default function BudgetScreen({ navigation }: any) {
     if (!user) return;
     try {
       setLoading(true);
-      const [txs, budget] = await Promise.all([
+      // allSettled y no all: antes, si fallaba UNA de las dos, se perdian las
+      // DOS y la pantalla salia vacia sin decir nada.
+      const [txs, budget] = await Promise.allSettled([
         getTransactions(user.id),
         getBudget(user.id),
       ]);
-      setTransactions(txs || []);
-      if (budget?.monthly_income) {
-        setIncome(Number(budget.monthly_income));
+      if (txs.status === 'fulfilled') {
+        setTransactions(txs.value || []);
+      } else {
+        console.error('[yayika] no se pudieron cargar los movimientos:', txs.reason?.message ?? txs.reason);
+      }
+      if (budget.status === 'fulfilled') {
+        const budgetData: any = budget.value;
+        if (budgetData?.monthly_income) setIncome(Number(budgetData.monthly_income));
+      } else {
+        console.error('[yayika] no se pudo cargar el presupuesto:', budget.reason?.message ?? budget.reason);
+      }
+      // Si fallaron las dos no hay nada que enseñar: se dice, en vez de
+      // mostrar ceros como si no tuviera datos.
+      if (txs.status === 'rejected' && budget.status === 'rejected') {
+        Alert.alert(t('common_error'), t('finance_load_error'));
       }
     } catch (e) {
+      console.error('[yayika] fallo al cargar finanzas:', (e as any)?.message ?? e);
+      Alert.alert(t('common_error'), t('finance_load_error'));
     } finally {
       setLoading(false);
     }
@@ -125,10 +141,24 @@ export default function BudgetScreen({ navigation }: any) {
 
   const saveIncome = async () => {
     const val = parseFloat(incomeInput) || 0;
-    setIncome(val);
-    setEditingIncome(false);
-    if (user?.id) {
-      try { await saveBudget(user.id, val); } catch {}
+    if (!user?.id) {
+      setIncome(val);
+      setEditingIncome(false);
+      return;
+    }
+    // Antes se pintaba el ingreso nuevo y se cerraba el editor ANTES de
+    // guardar, y el fallo se tragaba con catch {}. La usuaria veia su ingreso
+    // guardado, cerraba la app y al volver no estaba: dinero perdido en
+    // silencio. Ahora se guarda primero y solo se da por bueno si funciono.
+    const anterior = income;
+    try {
+      await saveBudget(user.id, val);
+      setIncome(val);
+      setEditingIncome(false);
+    } catch (e: any) {
+      console.error('[yayika] no se pudo guardar el ingreso:', e?.message ?? e);
+      setIncome(anterior);
+      Alert.alert(t('common_error'), t('finance_income_save_error'));
     }
   };
 
