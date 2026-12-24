@@ -1,7 +1,11 @@
 -- 021_profiles_self_insert.sql
 --
--- Status: NOT APPLIED. Sin aplicarla, el alta de usuarias nuevas SIGUE ROTA
---         (403 42501 al crear el perfil). Aplicar en produccion.
+-- Status: APPLIED 2026-12-24 (via Management API, HTTP 201). Verificado con
+--         sesion de usuaria, sin dejar ninguna fila:
+--           INSERT de su propio perfil -> 409 23505 (clave duplicada): RLS LA
+--             DEJA PASAR, solo choca porque su fila ya existia. El alta funciona.
+--           INSERT del perfil de OTRA   -> 403 42501: BLOQUEADA. El agujero que
+--             cerro la 019 sigue cerrado.
 --
 -- ARREGLA UNA REGRESION QUE INTRODUJO LA 019.
 --
