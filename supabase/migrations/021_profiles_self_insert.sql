@@ -1,5 +1,8 @@
 -- 021_profiles_self_insert.sql
 --
+-- Status: NOT APPLIED. Sin aplicarla, el alta de usuarias nuevas SIGUE ROTA
+--         (403 42501 al crear el perfil). Aplicar en produccion.
+--
 -- ARREGLA UNA REGRESION QUE INTRODUJO LA 019.
 --
 -- Que paso
