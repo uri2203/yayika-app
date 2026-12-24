@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
+  Alert,
 } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -117,6 +118,10 @@ export default function PortalDashboard({ navigation }: any) {
   const [paywallVisible, setPaywallVisible] = useState(false);
   const [paywallFeature, setPaywallFeature] = useState('');
   const [subscriptionActive, setSubscriptionActive] = useState(false);
+  // "false" significa "no tiene suscripcion"; esto otro significa "no hemos
+  // podido comprobarlo". No es lo mismo, y confundirlos hace que a una clienta
+  // que SI paga se le pongan candados y se le pida pagar otra vez.
+  const [membresiaSinComprobar, setMembresiaSinComprobar] = useState(false);
 
   const userName = profile?.full_name || user?.user_metadata?.name || t('home_guerrera');
   const isPremium = subscriptionActive;
@@ -142,9 +147,16 @@ export default function PortalDashboard({ navigation }: any) {
         const sub = subData.value;
         const active = sub && (sub.status === 'active' || sub.status === 'trialing') && (!sub.current_period_end || new Date(sub.current_period_end) > new Date());
         setSubscriptionActive(!!active);
+        setMembresiaSinComprobar(false);
+      } else {
+        // Antes no habia este 'else': si la consulta fallaba, subscriptionActive
+        // se quedaba en false y la clienta que paga veia la pantalla de pago.
+        console.error('[yayika] no se pudo comprobar la suscripcion:', (subData as any).reason?.message ?? (subData as any).reason);
+        setMembresiaSinComprobar(true);
       }
 
       if (progressData.status === 'fulfilled') setLocalProgress(progressData.value);
+      else console.error('[yayika] no se pudo cargar el progreso:', (progressData as any).reason?.message ?? (progressData as any).reason);
       if (challengesData.status === 'fulfilled') {
         const d = challengesData.value;
         setActiveChallenges((d.active || []).slice(0, 3));
@@ -161,7 +173,8 @@ export default function PortalDashboard({ navigation }: any) {
       aiAffirmations({ user_id: user.id, lang: t('lang_code') })
         .then((res) => setAffirmation(res.affirmation))
         .catch(() => {});
-    } catch {
+    } catch (e: any) {
+      console.error('[yayika] fallo al cargar el portal:', e?.message ?? e);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -202,6 +215,12 @@ export default function PortalDashboard({ navigation }: any) {
 
   const handleQuickAction = (action: any) => {
     if (PREMIUM_FEATURES.includes(action.key) && !isPremium) {
+      // Si no hemos podido comprobar la membresia, NO se le acusa de no pagar:
+      // se le dice la verdad, que no pudimos comprobarlo.
+      if (membresiaSinComprobar) {
+        Alert.alert(t('common_error'), t('portal_membership_unknown'));
+        return;
+      }
       setPaywallFeature(action.title);
       setPaywallVisible(true);
       return;
@@ -900,13 +919,13 @@ export default function PortalDashboard({ navigation }: any) {
           {quickActions.map((action) => (
             <TouchableOpacity
               key={action.key}
-              style={[styles.gridItem, PREMIUM_FEATURES.includes(action.key) && !isPremium && styles.gridItemLocked]}
+              style={[styles.gridItem, PREMIUM_FEATURES.includes(action.key) && !isPremium && !membresiaSinComprobar && styles.gridItemLocked]}
               onPress={() => handleQuickAction(action)}
               activeOpacity={0.7}
             >
               <View style={[styles.gridIcon, { backgroundColor: action.bgColor }]}>
                 <Ionicons name={action.icon as any} size={22} color={action.iconColor} />
-                {PREMIUM_FEATURES.includes(action.key) && !isPremium && (
+                {PREMIUM_FEATURES.includes(action.key) && !isPremium && !membresiaSinComprobar && (
                   <Ionicons name="lock-closed" size={10} color={colors.gold} style={{ position: 'absolute', bottom: -2, right: -2 }} />
                 )}
               </View>
