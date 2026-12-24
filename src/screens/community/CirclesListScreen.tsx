@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, RefreshControl, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, RefreshControl, ActivityIndicator , Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { typography, spacing, borderRadius } from '../../config/theme';
@@ -31,13 +31,29 @@ export default function CirclesListScreen({ navigation }: any) {
 
   const fetchData = useCallback(async () => {
     try {
-      const [allCircles, myCircles] = await Promise.all([
+      // allSettled y no all: antes, si fallaba UNA, se perdian las DOS y la
+      // lista salia vacia con un catch vacio, sin decirle nada a la usuaria.
+      const [allCircles, myCircles] = await Promise.allSettled([
         getCircles(selectedCategory !== 'all' ? selectedCategory : undefined),
         getMyCircles(),
       ]);
-      setCircles(allCircles);
-      setMyCircleIds(new Set(myCircles.map(c => c.id)));
+      if (allCircles.status === 'fulfilled') {
+        setCircles(allCircles.value);
+      } else {
+        console.error('[yayika] no se pudieron cargar los circulos:', allCircles.reason?.message ?? allCircles.reason);
+      }
+      if (myCircles.status === 'fulfilled') {
+        setMyCircleIds(new Set(myCircles.value.map((c: any) => c.id)));
+      } else {
+        console.error('[yayika] no se pudieron cargar mis circulos:', myCircles.reason?.message ?? myCircles.reason);
+      }
+      if (allCircles.status === 'rejected') {
+        // Sin la lista general no hay pantalla: se avisa.
+        Alert.alert(t('common_error'), t('circles_load_error'));
+      }
     } catch (err) {
+      console.error('[yayika] fallo al cargar los circulos:', (err as any)?.message ?? err);
+      Alert.alert(t('common_error'), t('circles_load_error'));
     } finally {
       setLoading(false);
       setRefreshing(false);

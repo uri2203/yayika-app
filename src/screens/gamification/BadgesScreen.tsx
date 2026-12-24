@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator , Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { typography, spacing, borderRadius } from '../../config/theme';
@@ -232,6 +232,8 @@ export default function BadgesScreen({ navigation }: any) {
       try {
         setLoading(true);
         const [events, progress, checkins] = await Promise.all([
+          // Las otras dos ya traen su propio .catch; esta no lo tenia, asi que
+          // un fallo suyo se llevaba por delante toda la pantalla.
           getXpEvents(user.id, 300),
           getProgress(user.id).catch(() => null),
           getCheckins(user.id).catch(() => []),
@@ -252,7 +254,11 @@ export default function BadgesScreen({ navigation }: any) {
         setStreakDays(progress?.streak_days ?? 0);
         setCheckinCount(checkins?.length ?? 0);
         setEarnedDates(dates);
-      } catch (err) {
+      } catch (err: any) {
+        // Antes era un catch vacio: la pantalla de medallas salia en blanco y
+        // la usuaria creia que no tenia ninguna.
+        console.error('[yayika] no se pudieron cargar las medallas:', err?.message ?? err);
+        Alert.alert(t('common_error'), t('badges_load_error'));
       } finally {
         setLoading(false);
       }
