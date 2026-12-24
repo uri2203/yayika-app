@@ -23,16 +23,36 @@ export default function CircleChatScreen({ navigation, route }: any) {
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const flatListRef = useRef<FlatList>(null);
+  // Esta pantalla recarga en cada evento de tiempo real, asi que el aviso de
+  // fallo se da UNA vez y no en cada reintento.
+  const yaAvisado = useRef(false);
+  const avisarUnaVez = useCallback((mensaje: string) => {
+    if (yaAvisado.current) return;
+    yaAvisado.current = true;
+    Alert.alert(t('common_error'), mensaje);
+  }, [t]);
 
   useEffect(() => {
-    getCircle(circleId).then(setCircle).catch(() => {});
+    // Antes esto era .catch(() => {}): si el circulo no cargaba, la pantalla
+    // se quedaba vacia para siempre y la usuaria no sabia por que.
+    getCircle(circleId)
+      .then(setCircle)
+      .catch((e) => {
+        console.error('[yayika] no se pudo cargar el circulo:', e?.message ?? e);
+        avisarUnaVez('No pudimos cargar este círculo. Revisa tu conexión y vuelve a entrar.');
+      });
   }, [circleId]);
 
   const loadMessages = useCallback(async () => {
     try {
       const msgs = await getCircleMessages(circleId);
       setMessages(msgs);
-    } catch {}
+      yaAvisado.current = false;
+    } catch (e: any) {
+      // Antes era catch {}: los mensajes no aparecian y nadie decia nada.
+      console.error('[yayika] no se pudieron cargar los mensajes:', e?.message ?? e);
+      avisarUnaVez('No pudimos cargar los mensajes. Revisa tu conexión.');
+    }
   }, [circleId]);
 
   useEffect(() => {
@@ -76,7 +96,12 @@ export default function CircleChatScreen({ navigation, route }: any) {
             try {
               await deleteCircleMessage(msg.id);
               setMessages(prev => prev.filter(m => m.id !== msg.id));
-            } catch {}
+            } catch (e: any) {
+              // Antes era catch {}: si el borrado fallaba, el mensaje seguia
+              // ahi y la usuaria creia que si se habia borrado.
+              console.error('[yayika] no se pudo borrar el mensaje:', e?.message ?? e);
+              Alert.alert(t('common_error'), 'No pudimos borrar el mensaje. Inténtalo de nuevo.');
+            }
           },
         },
       ]

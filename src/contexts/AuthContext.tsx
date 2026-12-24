@@ -94,7 +94,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (data?.user?.id) {
       const upsertData: Record<string, any> = { id: data.user.id, onboarding_completed: false };
       if (legalAcceptedAt) upsertData.legal_accepted_at = legalAcceptedAt;
-      await supabase.from('yayika_profiles').upsert(upsertData, { onConflict: 'id' });
+      // Este upsert es quien CREA el perfil: no hay ningun trigger que lo haga
+      // (on_auth_user_created se elimina en 000_drop_all.sql y nadie lo recrea).
+      // Antes no se miraba el error, asi que si fallaba la usuaria se quedaba
+      // sin perfil sin que nadie se enterase — que es justo lo que paso con la
+      // migracion 019, medido el 24-dic: 403 42501.
+      const { error: perfilError } = await supabase
+        .from('yayika_profiles')
+        .upsert(upsertData, { onConflict: 'id' });
+      if (perfilError) {
+        console.error('[yayika] la cuenta se creo pero el perfil NO:', perfilError.message);
+        // La cuenta SI existe, asi que no se le dice que fallo el registro: si
+        // lo reintenta, le dira que el correo ya esta usado. Se le dice la
+        // verdad y que no vuelva a registrarse.
+        return {
+          error:
+            'Creamos tu cuenta, pero no pudimos terminar de preparar tu perfil. ' +
+            'No vuelvas a registrarte: inicia sesión con este mismo correo. ' +
+            'Si sigue igual, escríbenos a soporte.',
+        };
+      }
       setJustRegistered(true);
     }
     return {};

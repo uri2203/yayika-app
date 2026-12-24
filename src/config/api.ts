@@ -352,8 +352,12 @@ export async function getProfile(userId: string) {
     .select(PROFILE_COLUMNS)
     .eq('id', userId)
     .single();
-  if (error) throw error;
-  return data;
+  // PGRST116 = .single() no encontro ninguna fila. Que una usuaria todavia no
+  // tenga perfil es un estado NORMAL (recien registrada), no un error: antes
+  // esto lanzaba y rompia la pantalla. Se devuelve null y que decida quien
+  // llame. Mismo criterio que getBudget y getAffiliate en este archivo.
+  if (error && error.code !== 'PGRST116') throw error;
+  return data ?? null;
 }
 
 export async function getProgress(userId: string) {
@@ -362,8 +366,9 @@ export async function getProgress(userId: string) {
     .select('*')
     .eq('user_id', userId)
     .single();
-  if (error) throw error;
-  return data;
+  // Igual que getProfile: sin filas todavia no es un error.
+  if (error && error.code !== 'PGRST116') throw error;
+  return data ?? null;
 }
 
 export async function getCycleLog(userId: string, limit = 28) {
