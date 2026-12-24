@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, RefreshControl } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, RefreshControl , Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
@@ -47,7 +47,11 @@ export default function NotificationsScreen({ navigation }: any) {
         .limit(50);
       if (error) throw error;
       setNotifications(data || []);
-    } catch (err) {
+    } catch (err: any) {
+      // Antes era un catch vacio: si fallaba, la pantalla salia como si
+      // no hubiera nada, en vez de decir que no se pudo cargar.
+      console.error('[yayika] no se pudo cargar los avisos:', err?.message ?? err);
+      Alert.alert(t('common_error'), t('common_load_error'));
     }
   }, [user]);
 
@@ -62,28 +66,39 @@ export default function NotificationsScreen({ navigation }: any) {
   };
 
   const markAsRead = async (id: string) => {
+    const antes = notifications;
     setNotifications(prev =>
       prev.map(n => n.id === id ? { ...n, read: true } : n)
     );
-    try {
-      await supabase
-        .from('yayika_community_notifications')
-        .update({ read: true })
-        .eq('id', id);
-    } catch (err) {
+    // OJO: supabase.update() NO lanza, devuelve { error }. Antes solo habia un
+    // try/catch vacio, asi que el fallo no se veia NI se podia ver: la pantalla
+    // lo daba por leido y el servidor seguia con el aviso sin leer, de modo que
+    // al volver a abrir reaparecia sin explicacion. Ahora se mira el error y se
+    // deshace, para que lo que ve coincida con lo que hay.
+    const { error } = await supabase
+      .from('yayika_community_notifications')
+      .update({ read: true })
+      .eq('id', id);
+    if (error) {
+      console.error('[yayika] no se pudo marcar el aviso como leido:', error.message);
+      setNotifications(antes);
     }
   };
 
   const markAllAsRead = async () => {
     const unreadIds = notifications.filter(n => !n.read).map(n => n.id);
     if (unreadIds.length === 0) return;
+    const antes = notifications;
     setNotifications(prev => prev.map(n => ({ ...n, read: true })));
-    try {
-      await supabase
-        .from('yayika_community_notifications')
-        .update({ read: true })
-        .in('id', unreadIds);
-    } catch (err) {
+    // Mismo caso: .update() no lanza, hay que mirar el error.
+    const { error } = await supabase
+      .from('yayika_community_notifications')
+      .update({ read: true })
+      .in('id', unreadIds);
+    if (error) {
+      console.error('[yayika] no se pudieron marcar los avisos como leidos:', error.message);
+      setNotifications(antes);
+      Alert.alert(t('common_error'), t('common_load_error'));
     }
   };
 

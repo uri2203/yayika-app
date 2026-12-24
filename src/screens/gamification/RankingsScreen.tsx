@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -159,7 +160,11 @@ export default function RankingsScreen({ navigation }: any) {
 
       const myRank = data.rankings.find((r) => r.user_id === user?.id) ?? null;
       setCurrentUserRank(myRank);
-    } catch (err) {
+    } catch (err: any) {
+      // Antes era un catch vacio: si fallaba, la pantalla salia como si
+      // no hubiera nada, en vez de decir que no se pudo cargar.
+      console.error('[yayika] no se pudo cargar la clasificacion:', err?.message ?? err);
+      Alert.alert(t('common_error'), t('common_load_error'));
     } finally {
       setLoading(false);
       setRefreshing(false);
