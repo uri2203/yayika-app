@@ -71,6 +71,9 @@ export default function CycleLogScreen({ navigation }: any) {
   const [selectedMood, setSelectedMood] = useState<string | null>(null);
   const [selectedSymptoms, setSelectedSymptoms] = useState<string[]>([]);
   const [celebration, setCelebration] = useState<{ visible: boolean; xp: number }>({ visible: false, xp: 0 });
+  // Si la carga fallo, lo que hay en el formulario son VALORES POR DEFECTO, no
+  // sus datos. Guardar encima machacaria el registro real de hoy.
+  const [cargaFallida, setCargaFallida] = useState(false);
 
   const fetchData = useCallback(async () => {
     if (!user) return;
@@ -90,7 +93,14 @@ export default function CycleLogScreen({ navigation }: any) {
 
       const mood = await getDailyMood(user.id);
       if (mood?.mood) setSelectedMood(mood.mood);
-    } catch (e) {
+      setCargaFallida(false);
+    } catch (e: any) {
+      // Antes era un catch vacio. El formulario se quedaba con dia 1, energia 3
+      // y sin sintomas, y si ella guardaba, SOBRESCRIBIA su registro de hoy con
+      // esos valores inventados. Datos de salud, ademas.
+      console.error('[yayika] no se pudo cargar el registro del ciclo:', e?.message ?? e);
+      setCargaFallida(true);
+      Alert.alert(t('common_error'), t('cycle_load_error'));
     } finally {
       setLoading(false);
     }
@@ -104,7 +114,25 @@ export default function CycleLogScreen({ navigation }: any) {
     );
   };
 
+  // Si la carga fallo, antes de guardar se le avisa de que podria estar
+  // sobrescribiendo su registro real de hoy con valores por defecto. Es su
+  // historial de salud: se le pregunta, no se decide por ella.
   const handleSave = async () => {
+    if (cargaFallida) {
+      Alert.alert(
+        t('cycle_overwrite_title'),
+        t('cycle_overwrite_body'),
+        [
+          { text: t('common_cancel'), style: 'cancel' },
+          { text: t('cycle_save_anyway'), style: 'destructive', onPress: () => { void guardarDeVerdad(); } },
+        ]
+      );
+      return;
+    }
+    await guardarDeVerdad();
+  };
+
+  const guardarDeVerdad = async () => {
     if (!user) return;
     try {
       setSaving(true);

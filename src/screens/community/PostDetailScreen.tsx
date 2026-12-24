@@ -184,7 +184,11 @@ export default function PostDetailScreen({ navigation, route }: PostDetailScreen
           comments: found.comments || [],
         });
       }
-    } catch (err) {
+    } catch (err: any) {
+      // Antes era un catch vacio: al abrir el mensaje salia la pantalla en
+      // blanco y nadie explicaba por que.
+      console.error('[yayika] no se pudo cargar el mensaje:', err?.message ?? err);
+      Alert.alert(t('common_error'), t('community_load_error'));
     } finally {
       setLoading(false);
     }
@@ -202,7 +206,10 @@ export default function PostDetailScreen({ navigation, route }: PostDetailScreen
         user_has_liked: !prev.user_has_liked,
         like_count: prev.like_count + (prev.user_has_liked ? -1 : 1),
       } : prev);
-    } catch (err) {
+    } catch (err: any) {
+      // Un me-gusta que falla no se pinta (el setPost va DESPUES del await), asi
+      // que no se le miente. No se le saca un aviso por esto, pero se registra.
+      console.error('[yayika] no se pudo registrar el me gusta:', err?.message ?? err);
     } finally {
       setTogglingLike(false);
     }
@@ -227,7 +234,12 @@ export default function PostDetailScreen({ navigation, route }: PostDetailScreen
         ],
       } : prev);
       setCommentText('');
-    } catch (err) {
+    } catch (err: any) {
+      // Antes era un catch vacio: escribia su comentario, lo enviaba, y no
+      // aparecia ni salia ningun mensaje. El texto no se borra si falla
+      // (setCommentText va detras del await), asi que puede reintentar.
+      console.error('[yayika] no se pudo enviar el comentario:', err?.message ?? err);
+      Alert.alert(t('common_error'), t('community_comment_error'));
     } finally {
       setSubmitting(false);
     }

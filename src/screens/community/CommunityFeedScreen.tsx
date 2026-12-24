@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput,
   ActivityIndicator, RefreshControl, Modal, KeyboardAvoidingView, Platform,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -75,15 +76,23 @@ export default function CommunityFeedScreen({ navigation }: any) {
     try {
       const data = await getCommunityFeed(categorySlug ?? undefined);
       setPosts(data.posts || []);
-    } catch (err) {
+    } catch (err: any) {
+      // Antes era un catch vacio: la pantalla sacaba el "aun no hay mensajes",
+      // asi que la app le decia que la comunidad estaba vacia cuando lo que
+      // habia pasado es que no se pudo cargar.
+      console.error('[yayika] no se pudo cargar el muro:', err?.message ?? err);
+      Alert.alert(t('common_error'), t('community_load_error'));
     }
-  }, []);
+  }, [t]);
 
   const fetchCategories = useCallback(async () => {
     try {
       const data = await getCommunityCategories();
       setCategories(data.categories || []);
-    } catch (err) {
+    } catch (err: any) {
+      // Sin categorias la pantalla sigue siendo usable (se ven todos los
+      // mensajes), asi que aqui no se le saca otro aviso encima: solo se registra.
+      console.error('[yayika] no se pudieron cargar las categorias:', err?.message ?? err);
     }
   }, []);
 
@@ -113,7 +122,13 @@ export default function CommunityFeedScreen({ navigation }: any) {
       setNewPostContent('');
       setModalVisible(false);
       await fetchPosts(selectedCategory ?? undefined);
-    } catch (err) {
+    } catch (err: any) {
+      // Antes era un catch vacio: tocaba "publicar", la ventana se quedaba
+      // abierta y no pasaba nada, sin una palabra. El texto SI se conserva
+      // (setNewPostContent solo se limpia si el guardado fue bien), asi que
+      // solo faltaba decirselo.
+      console.error('[yayika] no se pudo publicar:', err?.message ?? err);
+      Alert.alert(t('common_error'), t('community_publish_error'));
     } finally {
       setSubmitting(false);
     }
@@ -122,6 +137,9 @@ export default function CommunityFeedScreen({ navigation }: any) {
   const handleToggleReaction = useCallback(async (postId: string) => {
     try {
       setTogglingId(postId);
+      // Si esto falla, el "me gusta" simplemente no se pinta (el setPosts va
+      // DESPUES del await), asi que no se le miente. No se le saca un aviso por
+      // un me-gusta, pero si se registra para poder verlo.
       await toggleReaction(postId);
       setPosts((prev) =>
         prev.map((p) =>
