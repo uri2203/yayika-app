@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator , Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { typography, spacing, borderRadius } from '../../config/theme';
@@ -138,6 +138,10 @@ export default function FinanceDashboardScreen({ navigation }: any) {
       const txs = await getTransactions(user.id);
       setTransactions(txs || []);
     } catch (e) {
+      // Antes era catch vacio: la usuaria veia el panel a cero y creia que no
+      // tenia movimientos, cuando lo que habia era un fallo de carga.
+      console.error('[yayika] no se pudo cargar el panel de finanzas:', (e as any)?.message ?? e);
+      Alert.alert(t('common_error'), t('finance_load_error'));
     } finally {
       setLoading(false);
     }
