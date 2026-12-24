@@ -6,6 +6,7 @@ import {
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -113,7 +114,11 @@ export default function CycleCoachScreen({ navigation }: any) {
       setCoaching(result.coaching);
       setPhase(result.phase || todayLog?.phase || '');
       setDay(result.day || todayLog?.cycle_day || null);
-    } catch (e) {
+    } catch (e: any) {
+      // Antes era un catch vacio: si fallaba, la pantalla salia como si
+      // no hubiera nada, en vez de decir que no se pudo cargar.
+      console.error('[yayika] no se pudo cargar el acompanamiento del ciclo:', e?.message ?? e);
+      Alert.alert(t('common_error'), t('common_load_error'));
     } finally {
       setLoading(false);
     }

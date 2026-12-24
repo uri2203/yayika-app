@@ -37,7 +37,11 @@ export default function ChallengesScreen({ navigation }: any) {
       setActive(data.active || []);
       setCompleted(data.completed || []);
       setStats(data.stats);
-    } catch (err) {
+    } catch (err: any) {
+      // Antes era un catch vacio: si fallaba, la pantalla salia como si
+      // no hubiera nada, en vez de decir que no se pudo cargar.
+      console.error('[yayika] no se pudo cargar los retos:', err?.message ?? err);
+      Alert.alert(t('common_error'), t('common_load_error'));
     } finally {
       setLoading(false);
     }

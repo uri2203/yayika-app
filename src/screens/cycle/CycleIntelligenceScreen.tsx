@@ -6,6 +6,7 @@ import {
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -61,7 +62,11 @@ export default function CycleIntelligenceScreen({ navigation }: any) {
       if (result.success && result.dashboard) {
         setDashboard(result.dashboard);
       }
-    } catch (e) {
+    } catch (e: any) {
+      // Antes era un catch vacio: si fallaba, la pantalla salia como si
+      // no hubiera nada, en vez de decir que no se pudo cargar.
+      console.error('[yayika] no se pudo cargar la inteligencia del ciclo:', e?.message ?? e);
+      Alert.alert(t('common_error'), t('common_load_error'));
     } finally {
       setLoading(false);
     }
