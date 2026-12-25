@@ -1,0 +1,1265 @@
+{
+ "memberships": {
+  "cols": {
+   "canceled_at": "yayika/supabase/functions/request-refund/index.ts:152",
+   "created_at": "yayika/supabase/functions/request-refund/index.ts:49",
+   "id": "yayika/supabase/functions/request-refund/index.ts:49",
+   "plan": "yayika/supabase/functions/request-refund/index.ts:49",
+   "status": "yayika/supabase/functions/request-refund/index.ts:49",
+   "stripe_customer_id": "yayika/supabase/functions/request-refund/index.ts:49",
+   "stripe_subscription_id": "yayika/supabase/functions/request-refund/index.ts:49",
+   "user_id": "yayika/supabase/functions/request-refund/index.ts:49"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {}
+ },
+ "payments": {
+  "cols": {
+   "amount": "yayika/supabase/functions/request-refund/index.ts:87",
+   "currency": "yayika/supabase/functions/request-refund/index.ts:87",
+   "metadata": "yayika/supabase/functions/request-refund/index.ts:87",
+   "status": "yayika/supabase/functions/request-refund/index.ts:87",
+   "stripe_customer_id": "yayika/supabase/functions/request-refund/index.ts:87",
+   "user_id": "yayika/supabase/functions/request-refund/index.ts:87"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {}
+ },
+ "phase_content": {
+  "cols": {
+   "is_active": "yayika-app/supabase/functions/seasonal-events/index.ts:171",
+   "phase": "yayika-app/supabase/functions/seasonal-events/index.ts:171"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {}
+ },
+ "seasonal_events": {
+  "cols": {
+   "end_date": "yayika-app/supabase/functions/seasonal-events/index.ts:28",
+   "is_active": "yayika-app/supabase/functions/seasonal-events/index.ts:28",
+   "start_date": "yayika-app/supabase/functions/seasonal-events/index.ts:28"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {}
+ },
+ "seller_products": {
+  "cols": {
+   "category": "yayika/js/store.js:156",
+   "created_at": "yayika/js/store.js:156",
+   "currency": "yayika/js/store.js:156",
+   "description": "yayika/js/store.js:156",
+   "description_en": "yayika/js/store.js:156",
+   "id": "yayika/js/store.js:156",
+   "is_published": "yayika/js/store.js:156",
+   "name": "yayika/js/store.js:156",
+   "name_en": "yayika/js/store.js:156",
+   "price_cents": "yayika/js/store.js:156",
+   "rating_avg": "yayika/js/store.js:156",
+   "rating_count": "yayika/js/store.js:156",
+   "status": "yayika/js/store.js:156",
+   "total_sales": "yayika/js/store.js:156",
+   "user_id": "yayika/js/store.js:156"
+  },
+  "conflict": {},
+  "delete": [
+   "yayika/js/seller-dashboard.js:1057"
+  ],
+  "ops": {
+   "delete": "yayika/js/seller-dashboard.js:1057",
+   "insert": "yayika/js/seller-dashboard.js:928",
+   "select": "yayika/js/store.js:156",
+   "update": "yayika/js/seller-dashboard.js:1014"
+  }
+ },
+ "seller_profiles": {
+  "cols": {
+   "payment_link": "yayika/js/store.js:647",
+   "plan": "yayika/js/seller-dashboard.js:1040",
+   "store_name": "yayika/js/store.js:647",
+   "updated_at": "yayika/js/seller-dashboard.js:831",
+   "user_id": "yayika/js/store.js:647"
+  },
+  "conflict": {
+   "user_id": "yayika/js/seller-dashboard.js:831"
+  },
+  "delete": [],
+  "ops": {
+   "insert": "yayika/js/seller-dashboard.js:551",
+   "select": "yayika/js/store.js:647",
+   "upsert": "yayika/js/seller-dashboard.js:831"
+  }
+ },
+ "users": {
+  "cols": {
+   "email": "yayika/supabase/functions/request-refund/index.ts:56",
+   "id": "yayika/supabase/functions/request-refund/index.ts:56"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {}
+ },
+ "yayika_activity_log": {
+  "cols": {
+   "action": "yayika/supabase/functions/stripe-webhook/index.ts:349",
+   "activity_detail": "yayika/js/app.js:370",
+   "activity_type": "yayika/js/app.js:370",
+   "created_at": "yayika/js/app.js:444",
+   "details": "yayika/supabase/functions/stripe-webhook/index.ts:349",
+   "user_id": "yayika/supabase/functions/stripe-webhook/index.ts:349",
+   "xp_earned": "yayika/js/app.js:370"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {
+   "insert": "yayika/js/app.js:370",
+   "select": "yayika/js/app.js:370"
+  }
+ },
+ "yayika_admin_logs": {
+  "cols": {
+   "action": "yayika/js/admin.js:406",
+   "admin_email": "yayika/js/admin.js:406",
+   "created_at": "yayika/js/admin.js:406",
+   "detail": "yayika/js/admin.js:406"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {
+   "insert": "yayika/js/admin.js:406"
+  }
+ },
+ "yayika_affiliates": {
+  "cols": {
+   "active_referrals": "yayika/js/admin.js:69",
+   "cancelled_at": "yayika/js/affiliate.js:266",
+   "commission_pct": "yayika/js/affiliate.js:47",
+   "email": "yayika/afiliadas.html:146",
+   "full_name": "yayika/afiliadas.html:146",
+   "id": "yayika-app/supabase/functions/account-deletion/index.ts:133",
+   "level": "yayika/afiliadas.html:146",
+   "pending_payout": "yayika/js/wallet.js:370",
+   "referral_code": "yayika/afiliadas.html:146",
+   "status": "yayika/afiliadas.html:146",
+   "total_earnings": "yayika/js/admin.js:69",
+   "total_referrals": "yayika/supabase/functions/ai-share-earn/index.ts:213",
+   "updated_at": "yayika/js/wallet.js:384",
+   "user_id": "yayika-app/supabase/functions/account-deletion/index.ts:133"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {
+   "insert": "yayika/afiliadas.html:146",
+   "select": "yayika/js/wallet.js:94",
+   "update": "yayika/js/wallet.js:384"
+  }
+ },
+ "yayika_analytics": {
+  "cols": {
+   "event_name": "yayika/js/analytics.js:68",
+   "page_path": "yayika/js/analytics.js:68",
+   "page_url": "yayika/js/analytics.js:68",
+   "properties": "yayika/js/analytics.js:68",
+   "referrer": "yayika/js/analytics.js:68",
+   "screen_width": "yayika/js/analytics.js:68",
+   "session_id": "yayika/js/analytics.js:68",
+   "user_agent": "yayika/js/analytics.js:68",
+   "user_id": "yayika/js/analytics.js:68"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {
+   "insert": "yayika/js/analytics.js:68"
+  }
+ },
+ "yayika_badges": {
+  "cols": {
+   "earned_at": "yayika/Logros/index.html:341",
+   "user_id": "yayika/rankings.html:102"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {
+   "select": "yayika/rankings.html:102"
+  }
+ },
+ "yayika_budget": {
+  "cols": {
+   "month_key": "yayika/js/financial-tracker.js:40",
+   "monthly_income": "yayika-app/src/config/api.ts:448",
+   "needs_pct": "yayika/js/financial-tracker.js:50",
+   "savings_pct": "yayika/js/financial-tracker.js:50",
+   "updated_at": "yayika-app/src/config/api.ts:448",
+   "user_id": "yayika-app/src/config/api.ts:438",
+   "wants_pct": "yayika/js/financial-tracker.js:50"
+  },
+  "conflict": {
+   "user_id": "yayika-app/src/config/api.ts:448",
+   "user_id,month_key": "yayika/js/financial-tracker.js:70"
+  },
+  "delete": [],
+  "ops": {
+   "insert": "yayika/js/financial-tracker.js:50",
+   "select": "yayika-app/src/config/api.ts:438",
+   "upsert": "yayika-app/src/config/api.ts:448"
+  }
+ },
+ "yayika_checkins": {
+  "cols": {
+   "checkin_date": "yayika/supabase/functions/ai-email-digest/index.ts:75",
+   "user_id": "yayika/supabase/functions/ai-email-digest/index.ts:75"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {}
+ },
+ "yayika_circle_activity": {
+  "cols": {
+   "activity_score": "yayika-app/supabase/functions/retention-check-in/index.ts:201",
+   "id": "yayika-app/supabase/functions/retention-circle/index.ts:63",
+   "is_visible": "yayika-app/supabase/functions/retention-check-in/index.ts:590",
+   "last_active_at": "yayika-app/supabase/functions/retention-check-in/index.ts:201",
+   "user_id": "yayika-app/supabase/functions/retention-check-in/index.ts:201"
+  },
+  "conflict": {
+   "user_id": "yayika-app/supabase/functions/retention-check-in/index.ts:201"
+  },
+  "delete": [],
+  "ops": {}
+ },
+ "yayika_circle_invites": {
+  "cols": {
+   "circle_id": "yayika-app/src/config/api.ts:868",
+   "email": "yayika-app/src/config/api.ts:868",
+   "invited_by": "yayika-app/src/config/api.ts:868",
+   "invited_user_id": "yayika-app/supabase/functions/account-deletion/index.ts:142",
+   "status": "yayika-app/src/config/api.ts:879"
+  },
+  "conflict": {},
+  "delete": [
+   "yayika-app/supabase/functions/account-deletion/index.ts:142"
+  ],
+  "ops": {
+   "insert": "yayika-app/src/config/api.ts:868",
+   "select": "yayika-app/src/config/api.ts:879"
+  }
+ },
+ "yayika_circle_members": {
+  "cols": {
+   "circle_id": "yayika-app/src/config/api.ts:752",
+   "id": "yayika-app/src/services/deepConnectionService.ts:235",
+   "role": "yayika-app/src/config/api.ts:752",
+   "status": "yayika-app/src/config/api.ts:752",
+   "user_id": "yayika-app/src/config/api.ts:752"
+  },
+  "conflict": {},
+  "delete": [
+   "yayika-app/src/config/api.ts:808",
+   "yayika/js/app.js:1216"
+  ],
+  "ops": {
+   "delete": "yayika-app/src/config/api.ts:808",
+   "insert": "yayika-app/src/config/api.ts:790",
+   "select": "yayika-app/src/config/api.ts:752"
+  }
+ },
+ "yayika_circle_messages": {
+  "cols": {
+   "circle_id": "yayika-app/src/config/api.ts:827",
+   "content": "yayika-app/src/config/api.ts:840",
+   "created_at": "yayika-app/src/config/api.ts:827",
+   "id": "yayika-app/src/config/api.ts:857",
+   "message": "yayika/js/app.js:1248",
+   "reply_to": "yayika-app/src/config/api.ts:840",
+   "user_id": "yayika-app/src/config/api.ts:840"
+  },
+  "conflict": {},
+  "delete": [
+   "yayika-app/src/config/api.ts:857"
+  ],
+  "ops": {
+   "delete": "yayika-app/src/config/api.ts:857",
+   "insert": "yayika-app/src/config/api.ts:840",
+   "select": "yayika-app/src/config/api.ts:827"
+  }
+ },
+ "yayika_circles": {
+  "cols": {
+   "created_at": "yayika-app/src/config/api.ts:737",
+   "created_by": "yayika/js/app.js:1176",
+   "creator_id": "yayika-app/src/config/api.ts:783",
+   "description": "yayika/js/app.js:1176",
+   "id": "yayika-app/src/config/api.ts:759",
+   "name": "yayika/js/app.js:1176",
+   "phase_focus": "yayika/js/app.js:1176"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {
+   "insert": "yayika-app/src/config/api.ts:783",
+   "select": "yayika-app/src/config/api.ts:737"
+  }
+ },
+ "yayika_commissions": {
+  "cols": {
+   "affiliate_id": "yayika/js/wallet.js:125",
+   "commission_amount": "yayika/js/affiliate.js:121",
+   "created_at": "yayika/js/wallet.js:125"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {
+   "select": "yayika/js/wallet.js:125"
+  }
+ },
+ "yayika_community_categories": {
+  "cols": {
+   "id": "yayika/supabase/functions/ai-community/index.ts:107",
+   "is_active": "yayika/supabase/functions/ai-community/index.ts:333",
+   "name": "yayika/supabase/functions/ai-community/index.ts:125",
+   "slug": "yayika/supabase/functions/ai-community/index.ts:107",
+   "sort_order": "yayika/supabase/functions/ai-community/index.ts:333"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {}
+ },
+ "yayika_community_comments": {
+  "cols": {
+   "content": "yayika/supabase/functions/ai-community/index.ts:255",
+   "created_at": "yayika/supabase/functions/ai-community/index.ts:273",
+   "id": "yayika/supabase/functions/ai-community/index.ts:255",
+   "is_anonymous": "yayika/supabase/functions/ai-community/index.ts:255",
+   "parent_id": "yayika/supabase/functions/ai-community/index.ts:255",
+   "post_id": "yayika/supabase/functions/ai-community/index.ts:133",
+   "status": "yayika/supabase/functions/ai-community/index.ts:133",
+   "user_id": "yayika/supabase/functions/ai-community/index.ts:255"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {}
+ },
+ "yayika_community_notifications": {
+  "cols": {
+   "created_at": "yayika-app/src/screens/shared/NotificationsScreen.tsx:43",
+   "id": "yayika-app/src/screens/shared/NotificationsScreen.tsx:79",
+   "read": "yayika-app/src/screens/shared/NotificationsScreen.tsx:79",
+   "user_id": "yayika-app/src/screens/shared/NotificationsScreen.tsx:43"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {
+   "select": "yayika-app/src/screens/shared/NotificationsScreen.tsx:43",
+   "update": "yayika-app/src/screens/shared/NotificationsScreen.tsx:79"
+  }
+ },
+ "yayika_community_posts": {
+  "cols": {
+   "achievement_data": "yayika/supabase/functions/ai-community/index.ts:198",
+   "achievement_type": "yayika/supabase/functions/ai-community/index.ts:198",
+   "category_id": "yayika/supabase/functions/ai-community/index.ts:99",
+   "comment_count": "yayika-app/src/services/deepConnectionService.ts:221",
+   "content": "yayika-app/src/components/WisdomExchangeCard.tsx:88",
+   "created_at": "yayika-app/src/services/deepConnectionService.ts:86",
+   "id": "yayika-app/src/services/deepConnectionService.ts:86",
+   "is_anonymous": "yayika/supabase/functions/ai-community/index.ts:99",
+   "post_type": "yayika/supabase/functions/ai-community/index.ts:198",
+   "reaction_count": "yayika-app/src/services/deepConnectionService.ts:174",
+   "reports_count": "yayika/supabase/functions/ai-community/index.ts:354",
+   "status": "yayika/supabase/functions/ai-community/index.ts:99",
+   "title": "yayika-app/src/services/deepConnectionService.ts:143",
+   "user_id": "yayika-app/src/components/WisdomExchangeCard.tsx:88"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {
+   "insert": "yayika-app/src/components/WisdomExchangeCard.tsx:88",
+   "select": "yayika-app/src/services/deepConnectionService.ts:86"
+  }
+ },
+ "yayika_community_reactions": {
+  "cols": {
+   "id": "yayika/supabase/functions/ai-community/index.ts:218",
+   "post_id": "yayika/supabase/functions/ai-community/index.ts:128",
+   "reaction_type": "yayika/supabase/functions/ai-community/index.ts:128",
+   "user_id": "yayika/supabase/functions/ai-community/index.ts:128"
+  },
+  "conflict": {},
+  "delete": [
+   "yayika/supabase/functions/ai-community/index.ts:226"
+  ],
+  "ops": {}
+ },
+ "yayika_community_user_stats": {
+  "cols": {
+   "user_id": "yayika/supabase/functions/ai-community/index.ts:343"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {}
+ },
+ "yayika_cron_heartbeat": {
+  "cols": {
+   "detail": "yayika-app/supabase/functions/cron-health-check/index.ts:53",
+   "job": "yayika-app/supabase/functions/cron-health-check/index.ts:53",
+   "ok": "yayika-app/supabase/functions/cron-health-check/index.ts:53",
+   "ran_at": "yayika-app/supabase/functions/cron-health-check/index.ts:53"
+  },
+  "conflict": {
+   "job": "yayika-app/supabase/functions/cron-health-check/index.ts:113"
+  },
+  "delete": [],
+  "ops": {}
+ },
+ "yayika_cycle_coaching": {
+  "cols": {
+   "coaching_text": "yayika/supabase/functions/ai-cycle-coach/index.ts:104",
+   "cycle_day": "yayika/supabase/functions/ai-cycle-coach/index.ts:104",
+   "cycle_phase": "yayika/supabase/functions/ai-cycle-coach/index.ts:104",
+   "energy_level": "yayika/supabase/functions/ai-cycle-coach/index.ts:104",
+   "generated_date": "yayika/supabase/functions/ai-cycle-coach/index.ts:104",
+   "mood": "yayika/supabase/functions/ai-cycle-coach/index.ts:104",
+   "symptoms": "yayika/supabase/functions/ai-cycle-coach/index.ts:104",
+   "user_id": "yayika/supabase/functions/ai-cycle-coach/index.ts:104"
+  },
+  "conflict": {
+   "user_id,generated_date": "yayika/supabase/functions/ai-cycle-coach/index.ts:104"
+  },
+  "delete": [],
+  "ops": {
+   "select": "yayika/js/cycle-coach.js:352"
+  }
+ },
+ "yayika_cycle_insights": {
+  "cols": {
+   "user_id": "yayika/js/app.js:948"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {
+   "select": "yayika/js/app.js:948"
+  }
+ },
+ "yayika_cycle_log": {
+  "cols": {
+   "cycle_day": "yayika-app/src/services/smartNotifications.ts:107",
+   "energy": "yayika-app/src/config/api.ts:517",
+   "exercise_min": "yayika/js/app.js:916",
+   "flow_intensity": "yayika/js/app.js:916",
+   "id": "yayika-app/src/components/FirstWeekHook.tsx:47",
+   "log_date": "yayika/js/wellness-planner.js:44",
+   "logged_at": "yayika-app/src/components/CompletionAnxiety.tsx:86",
+   "mood": "yayika-app/src/config/api.ts:517",
+   "notes": "yayika-app/src/config/api.ts:517",
+   "phase": "yayika-app/src/services/cycleGamificationService.ts:95",
+   "sleep_hours": "yayika/js/app.js:916",
+   "symptoms": "yayika-app/src/services/cycleGamificationService.ts:95",
+   "user_id": "yayika-app/src/components/CompletionAnxiety.tsx:86",
+   "water_glasses": "yayika/js/app.js:916"
+  },
+  "conflict": {
+   "user_id,log_date": "yayika/js/app.js:916"
+  },
+  "delete": [],
+  "ops": {
+   "insert": "yayika-app/src/config/api.ts:407",
+   "select": "yayika-app/src/components/CompletionAnxiety.tsx:86",
+   "update": "yayika-app/src/config/api.ts:397",
+   "upsert": "yayika/js/app.js:916"
+  }
+ },
+ "yayika_cycle_predictions": {
+  "cols": {
+   "predicted_date": "yayika/js/cycle-tracker.js:271",
+   "user_id": "yayika/js/cycle-tracker.js:271"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {
+   "select": "yayika/js/cycle-tracker.js:271"
+  }
+ },
+ "yayika_cycle_rewards": {
+  "cols": {
+   "cycle_day": "yayika-app/supabase/functions/retention-check-in/index.ts:364",
+   "id": "yayika-app/supabase/functions/retention-check-in/index.ts:419",
+   "is_active": "yayika-app/supabase/functions/retention-check-in/index.ts:364"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {}
+ },
+ "yayika_daily_action_completions": {
+  "cols": {
+   "action_id": "yayika-app/src/services/dailyActionService.ts:305",
+   "completed_at": "yayika-app/src/services/dailyActionService.ts:305",
+   "id": "yayika-app/src/services/dailyActionService.ts:305",
+   "user_id": "yayika-app/src/services/dailyActionService.ts:305",
+   "xp_awarded": "yayika-app/src/services/dailyActionService.ts:327",
+   "xp_earned": "yayika/supabase/functions/ai-growth-coach/index.ts:59"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {
+   "insert": "yayika-app/src/services/dailyActionService.ts:327",
+   "select": "yayika-app/src/services/dailyActionService.ts:305"
+  }
+ },
+ "yayika_daily_affirmations": {
+  "cols": {
+   "affirmation_date": "yayika/supabase/functions/ai-affirmations/index.ts:105",
+   "affirmation_text": "yayika/supabase/functions/ai-affirmations/index.ts:105",
+   "affirmation_type": "yayika/supabase/functions/ai-affirmations/index.ts:105",
+   "cycle_phase": "yayika/supabase/functions/ai-affirmations/index.ts:219",
+   "energy_level": "yayika/supabase/functions/ai-affirmations/index.ts:219",
+   "lang": "yayika/supabase/functions/ai-affirmations/index.ts:105",
+   "mood": "yayika/supabase/functions/ai-affirmations/index.ts:219",
+   "user_id": "yayika/supabase/functions/ai-affirmations/index.ts:105"
+  },
+  "conflict": {
+   "user_id,affirmation_date": "yayika/supabase/functions/ai-affirmations/index.ts:219"
+  },
+  "delete": [],
+  "ops": {
+   "select": "yayika/js/daily-affirmations.js:80"
+  }
+ },
+ "yayika_daily_checks": {
+  "cols": {
+   "feeling": "yayika/js/app.js:306",
+   "phase": "yayika/js/app.js:306",
+   "task_plan": "yayika/js/app.js:306",
+   "user_id": "yayika/js/app.js:306",
+   "xp_earned": "yayika/js/app.js:306"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {
+   "insert": "yayika/js/app.js:306"
+  }
+ },
+ "yayika_daily_mood": {
+  "cols": {
+   "check_date": "yayika/js/daily-affirmations.js:66",
+   "cycle_phase": "yayika/js/app.js:846",
+   "energy_level": "yayika/js/daily-affirmations.js:66",
+   "intention": "yayika/js/daily-affirmations.js:66",
+   "logged_date": "yayika/supabase/functions/ai-weekly-digest/index.ts:183",
+   "mood": "yayika/js/daily-affirmations.js:66",
+   "user_id": "yayika/supabase/functions/ai-weekly-digest/index.ts:183",
+   "xp_earned": "yayika/js/app.js:846"
+  },
+  "conflict": {
+   "user_id,check_date": "yayika/js/app.js:846"
+  },
+  "delete": [],
+  "ops": {
+   "select": "yayika/js/daily-affirmations.js:66",
+   "upsert": "yayika/js/app.js:846"
+  }
+ },
+ "yayika_digest_history": {
+  "cols": {
+   "body_preview": "yayika/supabase/functions/ai-email-digest/index.ts:207",
+   "sections": "yayika/supabase/functions/ai-email-digest/index.ts:207",
+   "sent_at": "yayika/supabase/functions/ai-email-digest/index.ts:240",
+   "status": "yayika/supabase/functions/ai-email-digest/index.ts:207",
+   "subject": "yayika/supabase/functions/ai-email-digest/index.ts:207",
+   "user_id": "yayika/supabase/functions/ai-email-digest/index.ts:207",
+   "week_start": "yayika/supabase/functions/ai-email-digest/index.ts:207"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {}
+ },
+ "yayika_digest_prefs": {
+  "cols": {
+   "email_enabled": "yayika/supabase/functions/ai-weekly-digest/index.ts:86",
+   "user_id": "yayika/supabase/functions/ai-weekly-digest/index.ts:86"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {}
+ },
+ "yayika_exercise_responses": {
+  "cols": {
+   "exercise_type": "yayika/js/app.js:325",
+   "module_number": "yayika/js/app.js:325",
+   "response": "yayika/js/app.js:325",
+   "user_id": "yayika/js/app.js:325",
+   "xp_earned": "yayika/js/app.js:325"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {
+   "insert": "yayika/js/app.js:325"
+  }
+ },
+ "yayika_feature_flags": {
+  "cols": {
+   "flag_key": "yayika-app/src/contexts/FeatureFlagsContext.tsx:42",
+   "is_enabled": "yayika-app/src/contexts/FeatureFlagsContext.tsx:42"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {
+   "select": "yayika-app/src/contexts/FeatureFlagsContext.tsx:42"
+  }
+ },
+ "yayika_future_self": {
+  "cols": {
+   "achieved_goals": "yayika-app/supabase/functions/retention-projection/index.ts:128",
+   "current_badges": "yayika-app/supabase/functions/retention-projection/index.ts:128",
+   "current_level": "yayika-app/supabase/functions/retention-projection/index.ts:128",
+   "current_xp": "yayika-app/supabase/functions/retention-projection/index.ts:128",
+   "goals": "yayika-app/supabase/functions/retention-projection/index.ts:128",
+   "projected_badges": "yayika-app/supabase/functions/retention-projection/index.ts:128",
+   "projected_level": "yayika-app/supabase/functions/retention-projection/index.ts:128",
+   "projected_xp": "yayika-app/supabase/functions/retention-projection/index.ts:128",
+   "projection_date": "yayika-app/supabase/functions/retention-projection/index.ts:128",
+   "user_id": "yayika-app/supabase/functions/retention-projection/index.ts:128"
+  },
+  "conflict": {
+   "user_id,projection_date": "yayika-app/supabase/functions/retention-projection/index.ts:128"
+  },
+  "delete": [],
+  "ops": {}
+ },
+ "yayika_growth_challenges": {
+  "cols": {
+   "created_at": "yayika/supabase/functions/ai-growth-coach/index.ts:67",
+   "current": "yayika/supabase/functions/ai-growth-coach/index.ts:67",
+   "description": "yayika/supabase/functions/ai-growth-coach/index.ts:67",
+   "id": "yayika/supabase/functions/ai-growth-coach/index.ts:67",
+   "status": "yayika/supabase/functions/ai-growth-coach/index.ts:67",
+   "target": "yayika/supabase/functions/ai-growth-coach/index.ts:67",
+   "title": "yayika/supabase/functions/ai-growth-coach/index.ts:67",
+   "user_id": "yayika/supabase/functions/ai-growth-coach/index.ts:67",
+   "xp_reward": "yayika/supabase/functions/ai-growth-coach/index.ts:67"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {}
+ },
+ "yayika_link_clicks": {
+  "cols": {
+   "affiliate_id": "yayika/js/affiliate.js:108",
+   "clicked_url": "yayika/js/affiliate.js:166",
+   "converted": "yayika/js/affiliate.js:113",
+   "ref_code": "yayika/js/affiliate.js:166",
+   "user_agent": "yayika/js/affiliate.js:166"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {
+   "insert": "yayika/js/affiliate.js:166",
+   "select": "yayika/js/affiliate.js:108"
+  }
+ },
+ "yayika_loss_warnings": {
+  "cols": {
+   "data_at_risk": "yayika-app/supabase/functions/retention-check-in/index.ts:669",
+   "days_inactive": "yayika-app/supabase/functions/retention-check-in/index.ts:669",
+   "id": "yayika-app/supabase/functions/retention-check-in/index.ts:660",
+   "shown_at": "yayika-app/supabase/functions/retention-check-in/index.ts:660",
+   "streak_at_risk": "yayika-app/supabase/functions/retention-check-in/index.ts:669",
+   "user_id": "yayika-app/supabase/functions/retention-check-in/index.ts:660",
+   "warning_type": "yayika-app/supabase/functions/retention-check-in/index.ts:660"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {}
+ },
+ "yayika_module_completions": {
+  "cols": {
+   "completed_at": "yayika/js/app.js:266",
+   "module_number": "yayika/js/app.js:266",
+   "user_id": "yayika/js/app.js:266",
+   "xp_earned": "yayika/js/app.js:266"
+  },
+  "conflict": {
+   "user_id,module_number": "yayika/js/app.js:266"
+  },
+  "delete": [],
+  "ops": {
+   "select": "yayika/js/app.js:293",
+   "upsert": "yayika/js/app.js:266"
+  }
+ },
+ "yayika_mood_entries": {
+  "cols": {
+   "intensity": "yayika-app/supabase/functions/mood-notifications/index.ts:139",
+   "logged_at": "yayika-app/supabase/functions/mood-notifications/index.ts:139",
+   "mood": "yayika-app/supabase/functions/mood-notifications/index.ts:139",
+   "user_id": "yayika-app/supabase/functions/mood-notifications/index.ts:139"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {}
+ },
+ "yayika_onboarding": {
+  "cols": {
+   "completed_at": "yayika/supabase/functions/ai-onboarding/index.ts:268",
+   "current_day": "yayika/supabase/functions/ai-onboarding/index.ts:133",
+   "id": "yayika/supabase/functions/ai-onboarding/index.ts:126",
+   "is_completed": "yayika/supabase/functions/ai-onboarding/index.ts:268",
+   "is_skipped": "yayika/supabase/functions/ai-onboarding/index.ts:293",
+   "skipped_at": "yayika/supabase/functions/ai-onboarding/index.ts:293",
+   "started_at": "yayika/supabase/functions/ai-onboarding/index.ts:133",
+   "total_xp_earned": "yayika/supabase/functions/ai-onboarding/index.ts:262",
+   "updated_at": "yayika/supabase/functions/ai-onboarding/index.ts:268",
+   "user_id": "yayika/supabase/functions/ai-onboarding/index.ts:126"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {}
+ },
+ "yayika_onboarding_days": {
+  "cols": {
+   "badge_key": "yayika/supabase/functions/ai-onboarding/index.ts:239",
+   "completed": "yayika/supabase/functions/ai-onboarding/index.ts:239",
+   "completed_at": "yayika/supabase/functions/ai-onboarding/index.ts:239",
+   "day_number": "yayika/supabase/functions/ai-onboarding/index.ts:151",
+   "user_id": "yayika/supabase/functions/ai-onboarding/index.ts:151",
+   "xp_earned": "yayika/supabase/functions/ai-onboarding/index.ts:239"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {}
+ },
+ "yayika_onboarding_tasks": {
+  "cols": {
+   "day_number": "yayika/supabase/functions/ai-onboarding/index.ts:144",
+   "is_active": "yayika/supabase/functions/ai-onboarding/index.ts:144",
+   "sort_order": "yayika/supabase/functions/ai-onboarding/index.ts:144",
+   "task_key": "yayika/supabase/functions/ai-onboarding/index.ts:144"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {}
+ },
+ "yayika_orders": {
+  "cols": {},
+  "conflict": {},
+  "delete": [],
+  "ops": {
+   "insert": "yayika/js/store.js:532",
+   "select": "yayika/js/store.js:532"
+  }
+ },
+ "yayika_payouts": {
+  "cols": {
+   "affiliate_id": "yayika/js/wallet.js:175",
+   "amount": "yayika/js/wallet.js:391",
+   "created_at": "yayika/js/wallet.js:175",
+   "currency": "yayika/js/wallet.js:391",
+   "payout_details": "yayika/js/wallet.js:391",
+   "payout_method": "yayika/js/wallet.js:391",
+   "status": "yayika/js/wallet.js:391"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {
+   "insert": "yayika/js/wallet.js:391",
+   "select": "yayika/js/wallet.js:175"
+  }
+ },
+ "yayika_processed_events": {
+  "cols": {
+   "event_id": "yayika/supabase/functions/stripe-webhook/index.ts:783",
+   "event_type": "yayika/supabase/functions/stripe-webhook/index.ts:783"
+  },
+  "conflict": {},
+  "delete": [
+   "yayika/supabase/functions/stripe-webhook/index.ts:805"
+  ],
+  "ops": {}
+ },
+ "yayika_product_lessons": {
+  "cols": {
+   "product_id": "yayika/supabase/functions/ai-product-catalog/index.ts:140",
+   "sort_order": "yayika/supabase/functions/ai-product-catalog/index.ts:140"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {}
+ },
+ "yayika_products": {
+  "cols": {
+   "id": "yayika/supabase/functions/ai-product-catalog/index.ts:132",
+   "is_active": "yayika/js/admin.js:300",
+   "is_published": "yayika/js/store.js:144",
+   "name": "yayika/supabase/functions/stripe-webhook/index.ts:404",
+   "sort_order": "yayika/js/store.js:144"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {
+   "select": "yayika/js/store.js:144",
+   "update": "yayika/js/admin.js:300"
+  }
+ },
+ "yayika_profiles": {
+  "cols": {
+   "avatar_color": "yayika/js/app.js:419",
+   "avatar_url": "yayika-app/src/services/socialObligationsService.ts:174",
+   "badge_showcase": "yayika-app/src/components/BadgeShowcase.tsx:63",
+   "city": "yayika-app/src/screens/profile/SettingsScreen.tsx:53",
+   "country_code": "yayika-app/src/screens/profile/SettingsScreen.tsx:53",
+   "created_at": "yayika-app/src/components/FirstWeekHook.tsx:32",
+   "currency_code": "yayika-app/src/screens/profile/SettingsScreen.tsx:53",
+   "cycle_phase": "yayika/supabase/functions/ai-onboarding/index.ts:332",
+   "display_name": "yayika/supabase/functions/ai-email-digest/index.ts:46",
+   "email": "yayika/supabase/functions/ai-weekly-digest/index.ts:78",
+   "full_name": "yayika-app/src/config/api.ts:686",
+   "goals": "yayika/supabase/functions/ai-onboarding/index.ts:332",
+   "id": "yayika-app/src/components/BadgeShowcase.tsx:63",
+   "income_range": "yayika/supabase/functions/ai-onboarding/index.ts:332",
+   "is_banned": "yayika/supabase/functions/ai-weekly-digest/index.ts:78",
+   "lang": "yayika-app/src/contexts/LanguageContext.tsx:25",
+   "notifications": "yayika/supabase/functions/ai-onboarding/index.ts:332",
+   "notifications_enabled": "yayika-app/src/services/smartNotifications.ts:234",
+   "onboarding_completed": "yayika-app/src/screens/onboarding/OnboardingFlowScreen.tsx:90",
+   "onboarding_preferences": "yayika-app/src/config/api.ts:250",
+   "prestige_level": "yayika-app/supabase/functions/prestige-system/index.ts:24",
+   "price_tier": "yayika/supabase/functions/ai-gana-con-yayika/index.ts:127",
+   "referral_code": "yayika/supabase/functions/ai-gana-con-yayika/index.ts:127",
+   "timezone": "yayika/supabase/functions/ai-gana-con-yayika/index.ts:217",
+   "user_id": "yayika/js/app.js:419"
+  },
+  "conflict": {
+   "id": "yayika-app/src/config/api.ts:250"
+  },
+  "delete": [
+   "yayika-app/supabase/functions/account-deletion/index.ts:150",
+   "yayika/supabase/functions/account-deletion/index.ts:67"
+  ],
+  "ops": {
+   "select": "yayika-app/src/components/BadgeShowcase.tsx:63",
+   "update": "yayika-app/src/components/BadgeShowcase.tsx:119",
+   "upsert": "yayika-app/src/config/api.ts:250"
+  }
+ },
+ "yayika_progress": {
+  "cols": {
+   "current_module": "yayika/js/app.js:278",
+   "freeze_tokens": "yayika/js/badges.js:258",
+   "level": "yayika-app/src/screens/profile/ProfileScreen.tsx:50",
+   "streak_days": "yayika-app/src/services/streakService.ts:160",
+   "user_id": "yayika-app/src/config/api.ts:365",
+   "xp_total": "yayika-app/src/config/api.ts:676"
+  },
+  "conflict": {
+   "user_id": "yayika-app/src/services/streakService.ts:169"
+  },
+  "delete": [],
+  "ops": {
+   "select": "yayika-app/src/config/api.ts:365",
+   "update": "yayika/js/app.js:278",
+   "upsert": "yayika-app/src/services/streakService.ts:169"
+  }
+ },
+ "yayika_purchases": {
+  "cols": {
+   "claimed_at": "yayika-app/supabase/functions/streak-insurance/index.ts:124",
+   "created_at": "yayika-app/supabase/functions/streak-insurance/index.ts:124",
+   "id": "yayika-app/supabase/functions/streak-insurance/index.ts:124",
+   "insurance_plan_id": "yayika-app/supabase/functions/streak-insurance/index.ts:124",
+   "payment_intent_id": "yayika/supabase/functions/stripe-webhook/index.ts:685",
+   "product": "yayika/supabase/functions/course-content/index.ts:64",
+   "product_id": "yayika/supabase/functions/stripe-webhook/index.ts:428",
+   "status": "yayika/supabase/functions/course-content/index.ts:64",
+   "user_id": "yayika/supabase/functions/course-content/index.ts:64"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {}
+ },
+ "yayika_push_notifications": {
+  "cols": {
+   "body": "yayika/js/admin.js:351",
+   "cycle_phase": "yayika/supabase/functions/ai-smart-push/index.ts:80",
+   "notification_body": "yayika/supabase/functions/ai-smart-push/index.ts:80",
+   "notification_icon": "yayika/supabase/functions/ai-smart-push/index.ts:80",
+   "notification_title": "yayika/supabase/functions/ai-smart-push/index.ts:80",
+   "notification_type": "yayika/supabase/functions/ai-smart-push/index.ts:80",
+   "sent_at": "yayika/js/admin.js:351",
+   "status": "yayika/js/admin.js:351",
+   "target": "yayika/js/admin.js:351",
+   "title": "yayika/js/admin.js:351",
+   "user_id": "yayika/supabase/functions/ai-smart-push/index.ts:80"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {
+   "insert": "yayika/js/admin.js:351"
+  }
+ },
+ "yayika_push_subscriptions": {
+  "cols": {
+   "created_at": "yayika/js/smart-push.js:89",
+   "endpoint": "yayika/js/smart-push.js:89",
+   "subscription": "yayika/js/smart-push.js:89",
+   "user_id": "yayika/js/smart-push.js:89"
+  },
+  "conflict": {
+   "user_id": "yayika/js/smart-push.js:89"
+  },
+  "delete": [],
+  "ops": {
+   "upsert": "yayika/js/smart-push.js:89"
+  }
+ },
+ "yayika_push_tokens": {
+  "cols": {
+   "expo_push_token": "yayika-app/src/contexts/NotificationsContext.tsx:109",
+   "platform": "yayika-app/src/contexts/NotificationsContext.tsx:109",
+   "token": "yayika-app/supabase/functions/re-engagement-drip/index.ts:104",
+   "user_id": "yayika-app/src/contexts/NotificationsContext.tsx:109"
+  },
+  "conflict": {
+   "user_id": "yayika-app/src/contexts/NotificationsContext.tsx:109"
+  },
+  "delete": [],
+  "ops": {
+   "upsert": "yayika-app/src/contexts/NotificationsContext.tsx:109"
+  }
+ },
+ "yayika_rate_limits": {
+  "cols": {
+   "action": "yayika/supabase/functions/admin-login/index.ts:118",
+   "created_at": "yayika/supabase/functions/admin-login/index.ts:118",
+   "identifier": "yayika/supabase/functions/admin-login/index.ts:118"
+  },
+  "conflict": {},
+  "delete": [
+   "yayika/supabase/functions/rate-limit/index.ts:129"
+  ],
+  "ops": {}
+ },
+ "yayika_referrals": {
+  "cols": {
+   "affiliate_id": "yayika/js/affiliate.js:100",
+   "created_at": "yayika/js/affiliate.js:100",
+   "referred_user_id": "yayika/js/affiliate.js:192"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {
+   "select": "yayika/js/affiliate.js:100"
+  }
+ },
+ "yayika_regions": {
+  "cols": {
+   "country_name": "yayika/supabase/functions/ai-gana-con-yayika/index.ts:218",
+   "is_active": "yayika/supabase/functions/ai-gana-con-yayika/index.ts:218"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {}
+ },
+ "yayika_reward_spins": {
+  "cols": {
+   "badge_key": "yayika-app/supabase/functions/retention-check-in/index.ts:282",
+   "content_unlocked": "yayika-app/supabase/functions/retention-check-in/index.ts:282",
+   "id": "yayika-app/supabase/functions/retention-check-in/index.ts:242",
+   "is_special": "yayika-app/supabase/functions/retention-check-in/index.ts:282",
+   "result_data": "yayika-app/supabase/functions/retention-check-in/index.ts:282",
+   "result_type": "yayika-app/supabase/functions/retention-check-in/index.ts:282",
+   "result_value": "yayika-app/supabase/functions/retention-check-in/index.ts:282",
+   "spin_date": "yayika-app/supabase/functions/retention-check-in/index.ts:242",
+   "user_id": "yayika-app/supabase/functions/retention-check-in/index.ts:242",
+   "xp_awarded": "yayika-app/supabase/functions/retention-check-in/index.ts:282"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {}
+ },
+ "yayika_saved_ideas": {
+  "cols": {
+   "idea_name": "yayika/js/app.js:343",
+   "module_number": "yayika/js/app.js:343",
+   "user_id": "yayika/js/app.js:343"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {
+   "insert": "yayika/js/app.js:343",
+   "select": "yayika/js/app.js:355"
+  }
+ },
+ "yayika_savings_goals": {
+  "cols": {
+   "created_at": "yayika/js/financial-tracker.js:240",
+   "current_amount": "yayika/js/financial-tracker.js:215",
+   "deadline": "yayika/js/financial-tracker.js:215",
+   "goal_icon": "yayika/js/financial-tracker.js:215",
+   "goal_name": "yayika/js/financial-tracker.js:215",
+   "id": "yayika/js/financial-tracker.js:254",
+   "is_completed": "yayika/js/financial-tracker.js:240",
+   "target_amount": "yayika/js/financial-tracker.js:215",
+   "user_id": "yayika/js/financial-tracker.js:215"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {
+   "insert": "yayika/js/financial-tracker.js:215",
+   "select": "yayika/js/financial-tracker.js:215",
+   "update": "yayika/js/financial-tracker.js:265"
+  }
+ },
+ "yayika_share_cards": {
+  "cols": {
+   "card_type": "yayika/supabase/functions/ai-share-earn/index.ts:112",
+   "created_at": "yayika/supabase/functions/ai-share-earn/index.ts:112",
+   "id": "yayika/supabase/functions/ai-share-earn/index.ts:112",
+   "share_url": "yayika/supabase/functions/ai-share-earn/index.ts:112",
+   "template_data": "yayika/supabase/functions/ai-share-earn/index.ts:112",
+   "user_id": "yayika/supabase/functions/ai-share-earn/index.ts:112",
+   "views": "yayika/supabase/functions/ai-share-earn/index.ts:112"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {}
+ },
+ "yayika_share_stats": {
+  "cols": {
+   "conversions": "yayika/supabase/functions/ai-share-earn/index.ts:268",
+   "total_clicks": "yayika/supabase/functions/ai-share-earn/index.ts:268",
+   "total_shares": "yayika/supabase/functions/ai-share-earn/index.ts:262",
+   "total_views": "yayika/supabase/functions/ai-share-earn/index.ts:268",
+   "updated_at": "yayika/supabase/functions/ai-share-earn/index.ts:264",
+   "user_id": "yayika/supabase/functions/ai-share-earn/index.ts:106"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {}
+ },
+ "yayika_share_templates": {
+  "cols": {
+   "created_at": "yayika/supabase/functions/ai-share-earn/index.ts:137",
+   "id": "yayika/supabase/functions/ai-share-earn/index.ts:137",
+   "is_active": "yayika/supabase/functions/ai-share-earn/index.ts:137",
+   "name": "yayika/supabase/functions/ai-share-earn/index.ts:137",
+   "template_data": "yayika/supabase/functions/ai-share-earn/index.ts:137"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {}
+ },
+ "yayika_subscriptions": {
+  "cols": {
+   "created_at": "yayika-app/src/config/api.ts:585",
+   "current_period_end": "yayika/supabase/functions/course-content/index.ts:30",
+   "email": "yayika/supabase/functions/stripe-webhook/index.ts:575",
+   "grace_period_end": "yayika/supabase/functions/course-content/index.ts:30",
+   "id": "yayika/supabase/functions/stripe-webhook/index.ts:321",
+   "last_payment_failure": "yayika/supabase/functions/stripe-webhook/index.ts:583",
+   "payment_fail_count": "yayika/supabase/functions/stripe-webhook/index.ts:583",
+   "plan": "yayika-app/src/screens/profile/ProfileScreen.tsx:48",
+   "price": "yayika/js/admin.js:200",
+   "status": "yayika-app/supabase/functions/account-deletion/index.ts:70",
+   "stripe_customer_id": "yayika/supabase/functions/billing-portal/index.ts:73",
+   "stripe_subscription_id": "yayika-app/supabase/functions/account-deletion/index.ts:70",
+   "updated_at": "yayika/supabase/functions/stripe-webhook/index.ts:554",
+   "user_id": "yayika-app/src/config/api.ts:585"
+  },
+  "conflict": {},
+  "delete": [
+   "yayika/js/admin.js:199"
+  ],
+  "ops": {
+   "delete": "yayika/js/admin.js:199",
+   "insert": "yayika/js/admin.js:200",
+   "select": "yayika-app/src/config/api.ts:585",
+   "update": "yayika/js/admin.js:200"
+  }
+ },
+ "yayika_surprise_log": {
+  "cols": {
+   "id": "yayika-app/supabase/functions/surprise-drops/index.ts:61",
+   "surprise_date": "yayika-app/supabase/functions/surprise-drops/index.ts:61",
+   "surprise_type": "yayika-app/supabase/functions/surprise-drops/index.ts:103",
+   "user_id": "yayika-app/supabase/functions/surprise-drops/index.ts:61",
+   "value": "yayika-app/supabase/functions/surprise-drops/index.ts:103"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {}
+ },
+ "yayika_transactions": {
+  "cols": {
+   "amount": "yayika/js/financial-tracker.js:91",
+   "category": "yayika/js/financial-tracker.js:91",
+   "created_at": "yayika-app/src/config/api.ts:417",
+   "date": "yayika/supabase/functions/ai-weekly-digest/index.ts:191",
+   "description": "yayika/js/financial-tracker.js:91",
+   "id": "yayika-app/src/config/api.ts:461",
+   "is_recurring": "yayika/js/financial-tracker.js:91",
+   "month_key": "yayika/js/financial-tracker.js:91",
+   "tx_date": "yayika/js/financial-tracker.js:91",
+   "tx_type": "yayika/js/financial-tracker.js:91",
+   "user_id": "yayika-app/src/config/api.ts:417"
+  },
+  "conflict": {},
+  "delete": [
+   "yayika-app/src/config/api.ts:461",
+   "yayika/js/financial-tracker.js:132"
+  ],
+  "ops": {
+   "delete": "yayika-app/src/config/api.ts:461",
+   "insert": "yayika-app/src/config/api.ts:428",
+   "select": "yayika-app/src/config/api.ts:417"
+  }
+ },
+ "yayika_transform_history": {
+  "cols": {
+   "badges_earned": "yayika-app/supabase/functions/retention-check-in/index.ts:544",
+   "challenges_completed": "yayika-app/supabase/functions/retention-check-in/index.ts:544",
+   "checkins_count": "yayika-app/supabase/functions/retention-check-in/index.ts:544",
+   "comparison": "yayika-app/supabase/functions/retention-check-in/index.ts:544",
+   "cycle_logs_count": "yayika-app/supabase/functions/retention-check-in/index.ts:544",
+   "data_snapshot": "yayika-app/supabase/functions/retention-check-in/index.ts:544",
+   "level_at_month": "yayika-app/supabase/functions/retention-check-in/index.ts:544",
+   "month_date": "yayika-app/supabase/functions/retention-check-in/index.ts:516",
+   "streak_days": "yayika-app/supabase/functions/retention-check-in/index.ts:544",
+   "transactions_count": "yayika-app/supabase/functions/retention-check-in/index.ts:544",
+   "user_id": "yayika-app/supabase/functions/retention-check-in/index.ts:516",
+   "xp_earned": "yayika-app/supabase/functions/retention-check-in/index.ts:544"
+  },
+  "conflict": {
+   "user_id,month_date": "yayika-app/supabase/functions/retention-check-in/index.ts:544"
+  },
+  "delete": [],
+  "ops": {}
+ },
+ "yayika_user_badges": {
+  "cols": {
+   "badge_id": "yayika-app/src/components/BadgeShowcase.tsx:57",
+   "unlocked_at": "yayika-app/src/components/BadgeShowcase.tsx:57",
+   "user_id": "yayika-app/src/components/BadgeShowcase.tsx:57"
+  },
+  "conflict": {
+   "user_id,badge_id": "yayika-app/supabase/functions/seasonal-events/index.ts:82"
+  },
+  "delete": [],
+  "ops": {
+   "select": "yayika-app/src/components/BadgeShowcase.tsx:57"
+  }
+ },
+ "yayika_user_challenges": {
+  "cols": {
+   "challenge_id": "yayika-app/src/components/CompletionAnxiety.tsx:64",
+   "completed_at": "yayika-app/src/components/CompletionAnxiety.tsx:64",
+   "id": "yayika-app/supabase/functions/retention-check-in/index.ts:497",
+   "progress": "yayika-app/src/components/CompletionAnxiety.tsx:64",
+   "status": "yayika-app/src/components/CompletionAnxiety.tsx:64",
+   "user_id": "yayika-app/src/components/CompletionAnxiety.tsx:64"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {
+   "select": "yayika-app/src/components/CompletionAnxiety.tsx:64"
+  }
+ },
+ "yayika_user_cycle_rewards": {
+  "cols": {
+   "cycle_id": "yayika-app/supabase/functions/retention-check-in/index.ts:402",
+   "id": "yayika-app/supabase/functions/retention-check-in/index.ts:375",
+   "reward_id": "yayika-app/supabase/functions/retention-check-in/index.ts:375",
+   "user_id": "yayika-app/supabase/functions/retention-check-in/index.ts:375"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {}
+ },
+ "yayika_user_items": {
+  "cols": {
+   "id": "yayika-app/supabase/functions/streak-insurance/index.ts:159",
+   "item_type": "yayika-app/supabase/functions/retention-check-in/index.ts:151",
+   "quantity": "yayika-app/supabase/functions/retention-check-in/index.ts:151",
+   "user_id": "yayika-app/supabase/functions/retention-check-in/index.ts:151"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {}
+ },
+ "yayika_user_lesson_progress": {
+  "cols": {
+   "completed": "yayika-app/src/components/CompletionAnxiety.tsx:43",
+   "completed_at": "yayika-app/src/components/CompletionAnxiety.tsx:43",
+   "id": "yayika/supabase/functions/ai-product-catalog/index.ts:158",
+   "lesson_id": "yayika-app/src/components/CompletionAnxiety.tsx:43",
+   "user_id": "yayika-app/src/components/CompletionAnxiety.tsx:43"
+  },
+  "conflict": {
+   "user_id,lesson_id": "yayika-app/src/config/api.ts:491"
+  },
+  "delete": [],
+  "ops": {
+   "select": "yayika-app/src/components/CompletionAnxiety.tsx:43",
+   "upsert": "yayika-app/src/config/api.ts:491"
+  }
+ },
+ "yayika_user_purchases": {
+  "cols": {
+   "id": "yayika/supabase/functions/course-content/index.ts:80",
+   "product_id": "yayika/supabase/functions/ai-product-catalog/index.ts:147",
+   "status": "yayika/supabase/functions/course-content/index.ts:80",
+   "user_id": "yayika/supabase/functions/course-content/index.ts:80"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {}
+ },
+ "yayika_weekly_challenges": {
+  "cols": {
+   "challenges": "yayika/js/app.js:1118",
+   "completed": "yayika/js/app.js:1118",
+   "id": "yayika/supabase/functions/ai-weekly-digest/index.ts:213",
+   "is_active": "yayika/supabase/functions/ai-weekly-digest/index.ts:213",
+   "user_id": "yayika/js/app.js:1118",
+   "week_start": "yayika/js/app.js:1118",
+   "xp_earned": "yayika/js/app.js:1160"
+  },
+  "conflict": {
+   "user_id,week_start": "yayika/js/app.js:1118"
+  },
+  "delete": [],
+  "ops": {
+   "select": "yayika/js/app.js:1137",
+   "update": "yayika/js/app.js:1160",
+   "upsert": "yayika/js/app.js:1118"
+  }
+ },
+ "yayika_weekly_digests": {
+  "cols": {
+   "sent_at": "yayika/supabase/functions/ai-weekly-digest/index.ts:292",
+   "summary": "yayika/supabase/functions/ai-weekly-digest/index.ts:292",
+   "user_id": "yayika/supabase/functions/ai-weekly-digest/index.ts:94",
+   "week_start": "yayika/supabase/functions/ai-weekly-digest/index.ts:94"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {}
+ },
+ "yayika_xp_events": {
+  "cols": {
+   "created_at": "yayika-app/src/config/api.ts:470",
+   "event_type": "yayika-app/src/config/api.ts:481",
+   "id": "yayika-app/src/screens/profile/ProfileScreen.tsx:49",
+   "metadata": "yayika-app/supabase/functions/retention-check-in/index.ts:178",
+   "user_id": "yayika-app/src/config/api.ts:470",
+   "xp_amount": "yayika-app/src/config/api.ts:481"
+  },
+  "conflict": {},
+  "delete": [],
+  "ops": {
+   "insert": "yayika-app/src/config/api.ts:481",
+   "select": "yayika-app/src/config/api.ts:470"
+  }
+ }
+}
