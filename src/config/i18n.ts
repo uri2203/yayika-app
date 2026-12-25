@@ -977,6 +977,10 @@ const translations: Record<Language, Record<string, string>> = {
     delete_account_confirm_title: '¿Eliminar tu cuenta?',
     delete_account_confirm_msg: 'Esta acción es permanente y borrará tu perfil, progreso, ciclo y datos personales. No se puede deshacer.',
     delete_account_error: 'No se pudo eliminar la cuenta. Intenta de nuevo más tarde o escribe a admin@yayika.com.',
+    export_data_title: 'Mis datos',
+    export_data_desc: 'Descarga una copia de todo lo que Yayika guarda de ti: tu cuenta, tu perfil, tus registros y tus compras.',
+    export_data_button: 'Descargar mis datos',
+    export_data_error: 'No se pudo preparar tu copia. Intenta de nuevo más tarde.',
 
     // First Week
     first_week_title: '¡Tu primera semana!',
@@ -2162,6 +2166,10 @@ const translations: Record<Language, Record<string, string>> = {
     delete_account_confirm_title: 'Delete your account?',
     delete_account_confirm_msg: 'This is permanent and will erase your profile, progress, cycle and personal data. It cannot be undone.',
     delete_account_error: 'Could not delete the account. Try again later or email admin@yayika.com.',
+    export_data_title: 'My data',
+    export_data_desc: 'Download a copy of everything Yayika stores about you: your account, profile, logs and purchases.',
+    export_data_button: 'Download my data',
+    export_data_error: 'We couldn\'t prepare your copy. Try again later.',
 
     // First Week
     first_week_title: 'Your first week!',
@@ -3370,6 +3378,10 @@ const translations: Record<Language, Record<string, string>> = {
     delete_account_confirm_title: 'Excluir sua conta?',
     delete_account_confirm_msg: 'Isso é permanente e apagará seu perfil, progresso, ciclo e dados pessoais. Não pode ser desfeito.',
     delete_account_error: 'Não foi possível excluir a conta. Tente novamente mais tarde ou escreva para admin@yayika.com.',
+    export_data_title: 'Meus dados',
+    export_data_desc: 'Baixe uma cópia de tudo o que a Yayika guarda sobre você: sua conta, seu perfil, seus registros e suas compras.',
+    export_data_button: 'Baixar meus dados',
+    export_data_error: 'Não foi possível preparar sua cópia. Tente novamente mais tarde.',
 
     // First Week
     first_week_title: 'Sua primeira semana!',
@@ -4697,6 +4709,10 @@ const translations: Record<Language, Record<string, string>> = {
     delete_account_confirm_title: 'Supprimer ton compte ?',
     delete_account_confirm_msg: 'C\'est permanent : ton profil, progression, cycle et données personnelles seront effacés. Action irréversible.',
     delete_account_error: 'Impossible de supprimer le compte. Réessaie plus tard ou écris à admin@yayika.com.',
+    export_data_title: 'Mes données',
+    export_data_desc: 'Télécharge une copie de tout ce que Yayika conserve sur toi : ton compte, ton profil, tes suivis et tes achats.',
+    export_data_button: 'Télécharger mes données',
+    export_data_error: 'Impossible de préparer ta copie. Réessaie plus tard.',
 
     // First Week
     first_week_title: 'Ta première semaine !',
@@ -6024,6 +6040,10 @@ const translations: Record<Language, Record<string, string>> = {
     delete_account_confirm_title: 'Konto wirklich löschen?',
     delete_account_confirm_msg: 'Das ist endgültig: Profil, Fortschritt, Zyklus und persönliche Daten werden gelöscht. Nicht widerrufbar.',
     delete_account_error: 'Konto konnte nicht gelöscht werden. Versuche es später erneut oder schreibe an admin@yayika.com.',
+    export_data_title: 'Meine Daten',
+    export_data_desc: 'Lade eine Kopie von allem herunter, was Yayika über dich speichert: dein Konto, dein Profil, deine Einträge und Käufe.',
+    export_data_button: 'Meine Daten herunterladen',
+    export_data_error: 'Deine Kopie konnte nicht erstellt werden. Versuche es später erneut.',
 
     // First Week
     first_week_title: 'Deine erste Woche!',
