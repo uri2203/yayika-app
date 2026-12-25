@@ -1,0 +1,11 @@
+-- Tablas con la forma medida en produccion el 25-dic (solo lo que toca la 023).
+create table public.yayika_cycle_log (id uuid primary key default gen_random_uuid(), user_id uuid, cycle_day int, phase text, mood int, energy int, symptoms text[], notes text, logged_at timestamptz default now());
+create table public.yayika_progress (id uuid primary key default gen_random_uuid(), user_id uuid, badges jsonb, level int, streak_days int, xp_total int, created_at timestamptz default now(), updated_at timestamptz default now());
+create table public.yayika_badges (id uuid primary key default gen_random_uuid(), user_id uuid, badge_key text, badge_name text, badge_desc text, badge_icon text, badge_tier text, earned_at timestamptz default now());
+create table public.yayika_weekly_challenges (id uuid primary key default gen_random_uuid(), title text, description text, category text, difficulty text, xp_reward int, is_active boolean default true, week_start date, week_end date, created_at timestamptz default now());
+create table public.yayika_user_challenges (id uuid primary key default gen_random_uuid(), user_id uuid, challenge_id uuid, progress int default 0, status text, completed_at timestamptz, created_at timestamptz default now());
+create table public.seller_profiles (id uuid primary key default gen_random_uuid(), user_id uuid, store_name text, plan text, payment_link text, created_at timestamptz default now(), updated_at timestamptz default now());
+create table public.seller_products (id uuid primary key default gen_random_uuid(), user_id uuid, name text, name_en text, description text, description_en text, category text, currency text, price_cents int, is_published boolean, status text, total_sales int, rating_avg numeric, rating_count int, created_at timestamptz default now(), updated_at timestamptz default now());
+create table public.yayika_activity_log (id uuid primary key default gen_random_uuid(), user_id uuid, action text, details text, created_at timestamptz default now());
+create table public.yayika_daily_affirmations (id uuid primary key default gen_random_uuid(), user_id uuid, affirmation text, phase text, is_read boolean default false, created_at timestamptz default now());
+grant select, insert, update on all tables in schema public to authenticated;

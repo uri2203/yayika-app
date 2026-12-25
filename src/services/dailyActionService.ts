@@ -18,7 +18,7 @@ interface ActionDBRow {
   user_id: string;
   action_id: string;
   completed_at: string;
-  xp_awarded: number;
+  xp_earned: number;
 }
 
 const MENSTRUAL_ACTIONS: DailyAction[] = [
@@ -328,7 +328,7 @@ export async function completeDailyAction(
     user_id: userId,
     action_id: actionId,
     completed_at: new Date().toISOString(),
-    xp_awarded: xpReward,
+    xp_earned: xpReward, // columna real en produccion
   });
   if (insertError) throw insertError;
 
