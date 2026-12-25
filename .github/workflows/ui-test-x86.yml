@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/ui-test-x86.yml'
       - 'qa/appium-ui-test.mjs'
+      - '.github/scripts/cuenta-prueba.sh'
   schedule:
     # Cada 6 horas (00:00, 06:00, 12:00, 18:00 UTC)
     - cron: '0 */6 * * *'
@@ -118,12 +119,20 @@ jobs:
             echo "| Commit probado | \`$GITHUB_SHA\` |"
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # Usa los secrets YAYIKA_TEST_* si existen; si no, crea o reutiliza
+      # qa-ui@yayika.com con una contraseña aleatoria por corrida. Es otra
+      # cuenta que la del monitoreo para que no se pisen las contraseñas.
+      - name: Preparar cuenta de prueba
+        env:
+          SECRET_TEST_EMAIL: ${{ secrets.YAYIKA_TEST_EMAIL }}
+          SECRET_TEST_PASSWORD: ${{ secrets.YAYIKA_TEST_PASSWORD }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: .github/scripts/cuenta-prueba.sh qa-ui@yayika.com
+
       - name: Emulator + Appium + UI tests
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_ADB_EXEC_TIMEOUT: '300000'
-          YAYIKA_TEST_EMAIL: ${{ secrets.YAYIKA_TEST_EMAIL }}
-          YAYIKA_TEST_PASSWORD: ${{ secrets.YAYIKA_TEST_PASSWORD }}
         with:
           api-level: 35
           target: google_apis

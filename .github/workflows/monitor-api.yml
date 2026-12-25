@@ -2,6 +2,10 @@ name: Monitoreo continuo API (5 idiomas)
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/monitor-api.yml'
+      - '.github/scripts/cuenta-prueba.sh'
   schedule:
     # Cada 30 minutos, las 24 horas
     - cron: '*/30 * * * *'
@@ -35,10 +39,16 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Ejecutar simulación API + estrés
+      # Usa los secrets YAYIKA_TEST_* si existen; si no, crea o reutiliza
+      # qa-monitor@yayika.com con una contraseña aleatoria por corrida.
+      - name: Preparar cuenta de prueba
         env:
-          YAYIKA_TEST_EMAIL: ${{ secrets.YAYIKA_TEST_EMAIL }}
-          YAYIKA_TEST_PASSWORD: ${{ secrets.YAYIKA_TEST_PASSWORD }}
+          SECRET_TEST_EMAIL: ${{ secrets.YAYIKA_TEST_EMAIL }}
+          SECRET_TEST_PASSWORD: ${{ secrets.YAYIKA_TEST_PASSWORD }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: .github/scripts/cuenta-prueba.sh qa-monitor@yayika.com
+
+      - name: Ejecutar simulación API + estrés
         run: node qa/live-user-sim.mjs
 
       - name: Subir resultados
