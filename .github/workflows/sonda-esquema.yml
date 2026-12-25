@@ -49,7 +49,7 @@ jobs:
                   try: j=json.loads(b); return e.code,(j.get('code') or '')+' '+(j.get('message') or '')[:140]+' '+(j.get('hint') or '')[:160]
                   except Exception: return e.code,b[:140]
           res={}; lines=[]
-          cand=json.load(open('qa/contract/candidatos.json'))
+          cand={}
           from concurrent.futures import ThreadPoolExecutor
           def one(t):
               code,msg=probe(t,'id')
@@ -62,6 +62,18 @@ jobs:
               for t,present,code,msg in ex.map(one, sorted(cand)):
                   res[t]={'present':present,'id_probe':[code,msg]}
                   lines.append(f"{t}: {', '.join(present) or '(nada)'}  [id:{code} {msg[:80]}]")
+          rpcs="yayika_get_cycle_day yayika_user_tables yayika_use_freeze yayika_update_streak yayika_record_commission yayika_process_referral yayika_generate_ref_code yayika_calculate_predictions yayika_award_badge yayika_add_xp yayika_record_growth_activity yayika_get_weekly_challenges yayika_get_my_products yayika_get_mentors yayika_get_marketplace yayika_get_earnings_dashboard yayika_get_cycle_dashboard yayika_get_catalog yayika_enroll_challenge yayika_checkin_challenge yayika_calculate_phase_patterns yayika_calculate_cycle_analytics yayika_is_circle_member yayika_claim_orphan_payments".split()
+          for f in rpcs:
+              # Parametro inventado a proposito: si la funcion existe, PostgREST
+              # no la ejecuta y en la pista dice su firma real.
+              r=urllib.request.Request(f"{SB}/rest/v1/rpc/{f}",data=b'{"p__sonda":1}',method='POST',headers={'apikey':ANON,'Authorization':'Bearer '+TOK,'Content-Type':'application/json'})
+              try:
+                  urllib.request.urlopen(r,timeout=20); lines.append(f"RPC {f}: SE EJECUTO SIN PARAMETROS")
+              except urllib.error.HTTPError as e:
+                  b=e.read().decode('utf8','ignore')
+                  try: j=json.loads(b)
+                  except Exception: j={'message':b[:200]}
+                  lines.append(f"RPC {f}: {e.code} {j.get('code')} | {(j.get('hint') or '')[:220]}")
           json.dump(res,open('out/esquema.json','w'),indent=1)
           open('out/diferencias.txt','w').write('\n'.join(lines)+'\n')
           print('\n'.join(lines))
