@@ -15,7 +15,7 @@ permissions:
 jobs:
   sonda:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Leer esquema con la cuenta de prueba
@@ -50,15 +50,18 @@ jobs:
                   except Exception: return e.code,b[:140]
           res={}; lines=[]
           cand=json.load(open('qa/contract/candidatos.json'))
-          for t,cols in sorted(cand.items()):
+          from concurrent.futures import ThreadPoolExecutor
+          def one(t):
               code,msg=probe(t,'id')
-              present=[];hints=set()
-              for c in cols:
-                  cc,mm=probe(t,c)
-                  if cc==200: present.append(c)
-                  elif 'Perhaps' in mm or 'hint' in mm: hints.add(mm)
-              res[t]={'present':present,'id_probe':[code,msg]}
-              lines.append(f"{t}: {', '.join(present) or '(nada)'}  [id:{code} {msg[:60]}]")
+              present=[]
+              if code in (200,400):
+                  for c in cand[t]:
+                      if probe(t,c)[0]==200: present.append(c)
+              return t,present,code,msg
+          with ThreadPoolExecutor(12) as ex:
+              for t,present,code,msg in ex.map(one, sorted(cand)):
+                  res[t]={'present':present,'id_probe':[code,msg]}
+                  lines.append(f"{t}: {', '.join(present) or '(nada)'}  [id:{code} {msg[:80]}]")
           json.dump(res,open('out/esquema.json','w'),indent=1)
           open('out/diferencias.txt','w').write('\n'.join(lines)+'\n')
           print('\n'.join(lines))
