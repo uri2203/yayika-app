@@ -8,4 +8,5 @@ create table public.seller_profiles (id uuid primary key default gen_random_uuid
 create table public.seller_products (id uuid primary key default gen_random_uuid(), user_id uuid, name text, name_en text, description text, description_en text, category text, currency text, price_cents int, is_published boolean, status text, total_sales int, rating_avg numeric, rating_count int, created_at timestamptz default now(), updated_at timestamptz default now());
 create table public.yayika_activity_log (id uuid primary key default gen_random_uuid(), user_id uuid, action text, details text, created_at timestamptz default now());
 create table public.yayika_daily_affirmations (id uuid primary key default gen_random_uuid(), user_id uuid, affirmation text, phase text, is_read boolean default false, created_at timestamptz default now());
+create table public.yayika_profiles (id uuid primary key, user_id uuid, full_name text, email text, is_banned boolean default false);
 grant select, insert, update on all tables in schema public to authenticated;

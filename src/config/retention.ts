@@ -1,3 +1,4 @@
+import { getSavedLanguage } from './i18n';
 import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from '../config/supabase';
 
 const FUNCTIONS_URL = `${SUPABASE_URL}/functions/v1`;
@@ -168,8 +169,11 @@ export interface LossWarning {
 }
 
 export async function getLossWarning(): Promise<LossWarning> {
+  // El aviso se redacta en el idioma de la app.
+  const lang = await getSavedLanguage().catch(() => 'es');
   return callRetentionFunction('retention-check-in', {
     action: 'getLossWarning',
+    lang,
   });
 }
 

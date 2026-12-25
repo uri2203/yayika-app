@@ -28,3 +28,9 @@ select case when count(*) = 1 then 'ok   actividad de crecimiento guardada' else
 insert into public.yayika_cycle_log (user_id, flow_intensity, sleep_hours, water_glasses, exercise_min) values ('00000000-0000-0000-0000-0000000000a1', 2, 7.5, 8, 30);
 select 'ok   el ciclo acepta flujo, sueno, agua y ejercicio';
 do $$ begin insert into public.yayika_cycle_log (user_id, flow_intensity) values ('00000000-0000-0000-0000-0000000000a1', 9); raise notice 'FAIL'; exception when check_violation then raise notice 'ok   flujo fuera de rango rechazado'; end $$;
+reset role;
+insert into public.yayika_profiles (id, full_name) values ('00000000-0000-0000-0000-0000000000a1','A');
+set role authenticated;
+update public.yayika_profiles set lang = 'fr' where id = '00000000-0000-0000-0000-0000000000a1';
+select case when lang = 'fr' then 'ok   la usuaria guarda su idioma en el perfil' else 'FAIL' end from public.yayika_profiles where id = '00000000-0000-0000-0000-0000000000a1';
+do $$ begin update public.yayika_profiles set lang = 'xx' where id = '00000000-0000-0000-0000-0000000000a1'; raise notice 'FAIL'; exception when check_violation then raise notice 'ok   idioma desconocido rechazado'; end $$;

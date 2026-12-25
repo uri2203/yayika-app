@@ -34,6 +34,16 @@ ALTER TABLE public.yayika_progress ADD COLUMN IF NOT EXISTS current_module INTEG
 ALTER TABLE public.yayika_daily_affirmations ADD COLUMN IF NOT EXISTS lang TEXT;
 ALTER TABLE public.yayika_daily_affirmations ADD COLUMN IF NOT EXISTS affirmation_type TEXT;
 
+-- Idioma de la usuaria en su perfil. La app lo escribe al cambiar de idioma y
+-- 5 functions de notificaciones lo leen para escribirle en su idioma; la
+-- sonda no lo ve con permisos de usuaria. Si ya existe, esto no cambia nada.
+ALTER TABLE public.yayika_profiles ADD COLUMN IF NOT EXISTS lang TEXT DEFAULT 'es';
+DO $$ BEGIN
+  ALTER TABLE public.yayika_profiles ADD CONSTRAINT yayika_profiles_lang_check
+    CHECK (lang IS NULL OR lang IN ('es','en','pt','fr','de'));
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+GRANT SELECT (lang), UPDATE (lang) ON public.yayika_profiles TO authenticated;
+
 -- Helper: la usuaria solo actua sobre si misma; service_role sobre cualquiera.
 CREATE OR REPLACE FUNCTION public.yayika_assert_self(p_user_id uuid)
 RETURNS void LANGUAGE plpgsql STABLE AS $$
