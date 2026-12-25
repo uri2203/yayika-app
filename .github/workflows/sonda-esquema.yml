@@ -46,21 +46,22 @@ jobs:
                   urllib.request.urlopen(r,timeout=20); return 200,''
               except urllib.error.HTTPError as e:
                   b=e.read().decode('utf8','ignore')
-                  try: j=json.loads(b); return e.code,(j.get('code') or '')+' '+(j.get('message') or '')[:140]
+                  try: j=json.loads(b); return e.code,(j.get('code') or '')+' '+(j.get('message') or '')[:140]+' '+(j.get('hint') or '')[:160]
                   except Exception: return e.code,b[:140]
           res={}; lines=[]
-          for t,v in sorted(con.items()):
-              code,msg=probe(t,'*')
-              res[t]={'table':[code,msg],'cols':{}}
-              if code!=200:
-                  lines.append(f"TABLA {t}: HTTP {code} {msg}  <- {next(iter(v['cols'].values()),'')}"); continue
-              for c,src in sorted(v['cols'].items()):
+          cand=json.load(open('qa/contract/candidatos.json'))
+          for t,cols in sorted(cand.items()):
+              code,msg=probe(t,'id')
+              present=[];hints=set()
+              for c in cols:
                   cc,mm=probe(t,c)
-                  res[t]['cols'][c]=[cc,mm]
-                  if cc!=200: lines.append(f"COLUMNA {t}.{c}: HTTP {cc} {mm}  <- {src}")
+                  if cc==200: present.append(c)
+                  elif 'Perhaps' in mm or 'hint' in mm: hints.add(mm)
+              res[t]={'present':present,'id_probe':[code,msg]}
+              lines.append(f"{t}: {', '.join(present) or '(nada)'}  [id:{code} {msg[:60]}]")
           json.dump(res,open('out/esquema.json','w'),indent=1)
           open('out/diferencias.txt','w').write('\n'.join(lines)+'\n')
-          print(f"{len(lines)} diferencias"); print('\n'.join(lines))
+          print('\n'.join(lines))
           PY
       - uses: actions/upload-artifact@v4
         if: always()
