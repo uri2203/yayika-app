@@ -1,0 +1,64 @@
+name: Sonda de esquema (solo lectura)
+
+# Lee el esquema real de produccion tal como lo ve una usuaria con sesion
+# (OpenAPI de PostgREST) y lo compara con lo que usa el codigo
+# (qa/contract/contract.json). No escribe nada. Se lanza al empujar este archivo.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/sonda-esquema.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  sonda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Leer esquema con la cuenta de prueba
+        env:
+          EMAIL: ${{ secrets.YAYIKA_TEST_EMAIL }}
+          PASSWORD: ${{ secrets.YAYIKA_TEST_PASSWORD }}
+        run: |
+          set -euo pipefail
+          [ -n "$EMAIL" ] && [ -n "$PASSWORD" ] || { echo "::error::Faltan los secrets YAYIKA_TEST_*"; exit 1; }
+          echo "::add-mask::$PASSWORD"
+          SB=https://odbhxiymteppgaqqdsoy.supabase.co
+          ANON=$(grep -oE "eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+" qa/live-user-sim.mjs | head -1)
+          BODY=$(jq -nc --arg e "$EMAIL" --arg p "$PASSWORD" '{email:$e,password:$p}')
+          TOK=$(curl -fsS "$SB/auth/v1/token?grant_type=password" -H "apikey: $ANON" -H 'Content-Type: application/json' --data "$BODY" | jq -r .access_token)
+          [ -n "$TOK" ] && [ "$TOK" != null ] || { echo "::error::No pude iniciar sesion con la cuenta de prueba"; exit 1; }
+          echo "::add-mask::$TOK"
+          echo "Sesion OK"
+          mkdir -p out
+          curl -fsS "$SB/rest/v1/" -H "apikey: $ANON" -H "Authorization: Bearer $TOK" -H 'Accept: application/openapi+json' > out/openapi.json
+          jq '[.definitions | to_entries[] | {table: .key, columns: (.value.properties | keys)}]' out/openapi.json > out/esquema.json
+          echo "Tablas visibles: $(jq length out/esquema.json)"
+          python3 - <<'PY'
+          import json
+          esq={t['table']:set(t['columns']) for t in json.load(open('out/esquema.json'))}
+          con=json.load(open('qa/contract/contract.json'))
+          lines=[]
+          for t,v in sorted(con.items()):
+              if t not in esq:
+                  lines.append(f"TABLA_NO_VISIBLE {t} (usada en {next(iter(v['cols'].values()),'')})"); continue
+              for c,src in sorted(v['cols'].items()):
+                  if c not in esq[t]: lines.append(f"COLUMNA_FALTA {t}.{c}  <- {src}")
+          open('out/diferencias.txt','w').write('\n'.join(lines)+'\n')
+          print('\n'.join(lines))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: esquema-produccion
+          path: out/esquema.json
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diferencias
+          path: out/diferencias.txt
+          retention-days: 3
