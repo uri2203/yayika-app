@@ -18,15 +18,5 @@
 "yayika_profiles": [
 "id",
 "lang"
-],
-"yayika_processed_events": [
-"id",
-"event_id",
-"created_at",
-"processed_at"
-],
-"yayika_budget": [
-"id",
-"month_key"
 ]
 }

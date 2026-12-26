@@ -66,6 +66,20 @@ jobs:
           open('out/diferencias.txt','w').write('\n'.join(lines)+'\n')
           print('\n'.join(lines))
           PY
+          python3 - <<'PY'
+          import json,os,urllib.request,urllib.error
+          SB=os.environ['SB'];ANON=os.environ['ANON'];TOK=os.environ['TOK']
+          # Firma real de funciones: se llama con un parametro inexistente; PostgREST responde PGRST202
+          # con la firma sugerida y NO ejecuta nada.
+          for f in ["yayika_award_badge","yayika_enroll_challenge","yayika_checkin_challenge","yayika_get_marketplace","yayika_record_growth_activity","yayika_get_cycle_dashboard","yayika_use_freeze","yayika_add_xp","yayika_update_streak"]:
+              r=urllib.request.Request(f"{SB}/rest/v1/rpc/{f}",data=b'{"zz_sonda_no_existe":1}',method='POST',headers={'apikey':ANON,'Authorization':'Bearer '+TOK,'Content-Type':'application/json'})
+              try:
+                  urllib.request.urlopen(r,timeout=20); print(f,"200 (inesperado)")
+              except urllib.error.HTTPError as e:
+                  b=e.read().decode('utf8','ignore')
+                  try: j=json.loads(b); print("RPC",f,e.code,j.get('code'),'|',(j.get('message') or '')[:200],'|',(j.get('hint') or '')[:300])
+                  except Exception: print("RPC",f,e.code,b[:200])
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -79,3 +93,4 @@ jobs:
           path: out/diferencias.txt
           retention-days: 3
 # verificacion migraciones 25-dic
+# sonda 26-dic firmas
