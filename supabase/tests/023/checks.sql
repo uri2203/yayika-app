@@ -22,7 +22,7 @@ select case when (r->>'completed')::boolean and (r->>'xp_earned')::int = 30 then
 from (select public.yayika_checkin_challenge('00000000-0000-0000-0000-0000000000a1',(select id from public.yayika_user_challenges limit 1)) r) x;
 select case when (r->>'xp_earned')::int = 0 then 'ok   un registro extra no da XP otra vez' else 'FAIL' end
 from (select public.yayika_checkin_challenge('00000000-0000-0000-0000-0000000000a1',(select id from public.yayika_user_challenges limit 1)) r) x;
-select case when count(*) = 1 and bool_and(j->>'store_name' = 'Tienda A') then 'ok   la tienda muestra solo lo publicado' else 'FAIL' end from public.yayika_get_marketplace(null, 'agenda') j;
+select case when count(*) = 1 and bool_and(j->>'store_name' = 'Tienda A' and j->>'creator_name' = 'Tienda A') then 'ok   la tienda muestra solo lo publicado' else 'FAIL' end from public.yayika_get_marketplace(null, 'agenda') j;
 select public.yayika_record_growth_activity('00000000-0000-0000-0000-0000000000a1','share_card_created','{"a":1}') is null;
 select case when count(*) = 1 then 'ok   actividad de crecimiento guardada' else 'FAIL' end from public.yayika_activity_log;
 insert into public.yayika_cycle_log (user_id, flow_intensity, sleep_hours, water_glasses, exercise_min) values ('00000000-0000-0000-0000-0000000000a1', 2, 7.5, 8, 30);

@@ -135,7 +135,8 @@ BEGIN
     EXECUTE $f$
     CREATE FUNCTION public.yayika_get_marketplace(p_category text DEFAULT NULL, p_search text DEFAULT NULL)
     RETURNS SETOF jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $b$
-      SELECT to_jsonb(p) || jsonb_build_object('store_name', s.store_name)
+      -- creator_name es el campo que lee el sitio (js/gana-con-yayika.js), igual que la funcion de produccion
+      SELECT to_jsonb(p) || jsonb_build_object('store_name', s.store_name, 'creator_name', s.store_name)
       FROM public.seller_products p
       LEFT JOIN public.seller_profiles s ON s.user_id = p.user_id
       WHERE coalesce(p.is_published, false)
