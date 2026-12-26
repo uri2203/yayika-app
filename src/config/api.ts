@@ -842,11 +842,26 @@ export async function leaveCircle(circleId: string): Promise<void> {
 export async function getCircleMembers(circleId: string) {
   const { data, error } = await supabase
     .from('yayika_circle_members')
-    .select('*, user:auth.users(id, email)')
+    .select('*')
     .eq('circle_id', circleId)
     .eq('status', 'active');
   if (error) throw error;
-  return data || [];
+  // auth.users no se puede leer desde la app: nombre y avatar salen del perfil.
+  const ids = (data || []).map((m: any) => m.user_id);
+  if (!ids.length) return [];
+  const { data: perfiles } = await supabase
+    .from('yayika_profiles')
+    .select('id, full_name, avatar_url, avatar_color')
+    .in('id', ids);
+  const porId: Record<string, any> = {};
+  (perfiles || []).forEach((p: any) => { porId[p.id] = p; });
+  return (data || []).map((m: any) => ({ ...m, profile: porId[m.user_id] || null }));
+}
+
+// En produccion el texto de yayika_circle_messages vive en la columna
+// `message` (la web ya la usaba). La app lo expone como `content`.
+export function toCircleMessage(row: any): CircleMessage {
+  return { ...row, content: row?.message ?? row?.content ?? '' };
 }
 
 export async function getCircleMessages(circleId: string, limit = 50): Promise<CircleMessage[]> {
@@ -857,7 +872,7 @@ export async function getCircleMessages(circleId: string, limit = 50): Promise<C
     .order('created_at', { ascending: false })
     .limit(limit);
   if (error) throw error;
-  return (data || []).reverse();
+  return (data || []).map(toCircleMessage).reverse();
 }
 
 export async function sendCircleMessage(circleId: string, content: string, replyTo?: string): Promise<CircleMessage> {
@@ -868,13 +883,13 @@ export async function sendCircleMessage(circleId: string, content: string, reply
     .insert({
       circle_id: circleId,
       user_id: user.id,
-      content,
+      message: content,
       reply_to: replyTo || null,
     })
     .select()
     .single();
   if (error) throw error;
-  return data;
+  return toCircleMessage(data);
 }
 
 export async function deleteCircleMessage(messageId: string): Promise<void> {
@@ -920,7 +935,7 @@ export function subscribeToCircleMessages(circleId: string, callback: (msg: Circ
       table: 'yayika_circle_messages',
       filter: `circle_id=eq.${circleId}`,
     }, (payload) => {
-      callback(payload.new as CircleMessage);
+      callback(toCircleMessage(payload.new));
     })
     .subscribe();
 }

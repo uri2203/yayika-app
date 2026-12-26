@@ -1,0 +1,81 @@
+name: Sonda de esquema (solo lectura)
+
+# Lee que columnas existen de verdad en produccion, tabla por tabla, tal como
+# las ve la cuenta de prueba (secrets YAYIKA_TEST_*), y las lista. Solo hace
+# SELECT ... LIMIT 0: no escribe nada. Las tablas y columnas candidatas estan
+# en qa/contract/candidatos.json. Se lanza a mano o al empujar este archivo.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/sonda-esquema.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  sonda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Leer esquema con la cuenta de prueba
+        env:
+          EMAIL: ${{ secrets.YAYIKA_TEST_EMAIL }}
+          PASSWORD: ${{ secrets.YAYIKA_TEST_PASSWORD }}
+        run: |
+          set -euo pipefail
+          [ -n "$EMAIL" ] && [ -n "$PASSWORD" ] || { echo "::error::Faltan los secrets YAYIKA_TEST_*"; exit 1; }
+          echo "::add-mask::$PASSWORD"
+          SB=https://odbhxiymteppgaqqdsoy.supabase.co
+          ANON=$(grep -oE "eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+" qa/live-user-sim.mjs | head -1)
+          BODY=$(jq -nc --arg e "$EMAIL" --arg p "$PASSWORD" '{email:$e,password:$p}')
+          TOK=$(curl -fsS "$SB/auth/v1/token?grant_type=password" -H "apikey: $ANON" -H 'Content-Type: application/json' --data "$BODY" | jq -r .access_token)
+          [ -n "$TOK" ] && [ "$TOK" != null ] || { echo "::error::No pude iniciar sesion con la cuenta de prueba"; exit 1; }
+          echo "::add-mask::$TOK"
+          echo "Sesion OK"
+          mkdir -p out
+          export SB ANON TOK
+          python3 - <<'PY'
+          import json,os,urllib.request,urllib.error,urllib.parse
+          SB=os.environ['SB'];ANON=os.environ['ANON'];TOK=os.environ['TOK']
+          con=json.load(open('qa/contract/contract.json'))
+          def probe(t,sel):
+              url=f"{SB}/rest/v1/{t}?select={urllib.parse.quote(sel)}&limit=0"
+              r=urllib.request.Request(url,headers={'apikey':ANON,'Authorization':'Bearer '+TOK})
+              try:
+                  urllib.request.urlopen(r,timeout=20); return 200,''
+              except urllib.error.HTTPError as e:
+                  b=e.read().decode('utf8','ignore')
+                  try: j=json.loads(b); return e.code,(j.get('code') or '')+' '+(j.get('message') or '')[:140]+' '+(j.get('hint') or '')[:160]
+                  except Exception: return e.code,b[:140]
+          res={}; lines=[]
+          cand=json.load(open('qa/contract/candidatos.json'))
+          from concurrent.futures import ThreadPoolExecutor
+          def one(t):
+              code,msg=probe(t,'id')
+              present=[]
+              if code in (200,400):
+                  for c in cand[t]:
+                      if probe(t,c)[0]==200: present.append(c)
+              return t,present,code,msg
+          with ThreadPoolExecutor(12) as ex:
+              for t,present,code,msg in ex.map(one, sorted(cand)):
+                  res[t]={'present':present,'id_probe':[code,msg]}
+                  lines.append(f"{t}: {', '.join(present) or '(nada)'}  [id:{code} {msg[:80]}]")
+          json.dump(res,open('out/esquema.json','w'),indent=1)
+          open('out/diferencias.txt','w').write('\n'.join(lines)+'\n')
+          print('\n'.join(lines))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: esquema-produccion
+          path: out/esquema.json
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diferencias
+          path: out/diferencias.txt
+          retention-days: 3

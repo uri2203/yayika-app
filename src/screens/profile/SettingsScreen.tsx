@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Switch, Alert, ActivityIndicator, Modal } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Switch, Alert, ActivityIndicator, Modal, Share } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Updates from 'expo-updates';
@@ -60,11 +60,35 @@ export default function SettingsScreen({ navigation }: any) {
           notifications_enabled: pushEnabled,
         }, { onConflict: 'id' });
       if (error) throw error;
-      Alert.alert(t('common_success') , t('profile_settings') + ' âœ"');
+      Alert.alert(t('common_success') , t('profile_settings') + ' ✓');
     } catch (err: any) {
       Alert.alert(t('common_error'), err.message || t('common_error'));
     } finally {
       setSaving(false);
+    }
+  };
+
+  // Derecho de acceso: descarga en JSON todo lo que Yayika guarda de ella y
+  // lo abre en el menu de compartir (guardar en Archivos, mandar por correo...).
+  const [exporting, setExporting] = useState(false);
+  const handleExportData = async () => {
+    setExporting(true);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData?.session?.access_token;
+      if (!token) return;
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/data-export`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${token}` },
+        body: '{}',
+      });
+      if (!res.ok && res.status !== 207) throw new Error('export_failed');
+      const text = await res.text();
+      await Share.share({ title: t('export_data_title'), message: text });
+    } catch {
+      Alert.alert(t('common_error'), t('export_data_error'));
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -354,6 +378,18 @@ export default function SettingsScreen({ navigation }: any) {
         </Card>
 
         <Card style={styles.sectionCard}>
+          <Text style={[styles.sectionTitle, { color: colors.subtleText }]}>{t('export_data_title')}</Text>
+          <Text style={{ color: colors.subtleText, fontSize: typography.sizes.sm, marginBottom: spacing.sm }}>
+            {t('export_data_desc')}
+          </Text>
+          <TouchableOpacity
+            style={[styles.saveButton, { backgroundColor: colors.primary, marginTop: spacing.sm, marginBottom: spacing.lg }]}
+            onPress={handleExportData}
+            disabled={exporting}
+          >
+            {exporting ? <ActivityIndicator color={colors.white} /> : <Ionicons name="download-outline" size={20} color={colors.white} />}
+            <Text style={[styles.saveButtonText, { color: colors.white }]}>{t('export_data_button')}</Text>
+          </TouchableOpacity>
           <Text style={[styles.sectionTitle, { color: colors.subtleText }]}>{t('settings_danger')}</Text>
           <Text style={{ color: colors.subtleText, fontSize: typography.sizes.sm, marginBottom: spacing.sm }}>
             {t('delete_account_desc')}
