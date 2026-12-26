@@ -433,22 +433,49 @@ export async function addTransaction(userId: string, tx: { type: string; amount:
   return data;
 }
 
-export async function getBudget(userId: string) {
+// El presupuesto de yayika_budget es POR MES: la tabla tiene month_key NOT NULL y su
+// unico indice unico es (user_id, month_key). La app nunca enviaba month_key, asi que
+// el upsert moria SIEMPRE con 42P10 ("no unique or exclusion constraint matching the
+// ON CONFLICT specification") y el ingreso NO se guardaba nunca, para ninguna usuaria.
+// Medido contra produccion el 2026-12-25; ver el PR para las tres pruebas.
+//
+// Misma convencion que la web (yayika/js/financial-tracker.js, que si lo hacia bien):
+// YYYY-MM sacado de toISOString, es decir en UTC. Se respeta a proposito aunque UTC
+// pueda adelantar el cambio de mes unas horas, porque web y app comparten esta tabla:
+// si cada una calculara el mes a su manera, la misma usuaria veria dos presupuestos.
+export function currentMonthKey(date: Date = new Date()): string {
+  return date.toISOString().slice(0, 7);
+}
+
+export async function getBudget(userId: string, monthKey: string = currentMonthKey()) {
+  // maybeSingle y no single: sin fila devuelve null en vez de un PGRST116 que habia
+  // que ir filtrando a mano. Antes, ademas, esto no filtraba por mes, asi que en cuanto
+  // la usuaria tenia DOS meses el select devolvia 406 y la pantalla se quedaba vacia.
   const { data, error } = await supabase
     .from('yayika_budget')
     .select('*')
     .eq('user_id', userId)
-    .single();
-  if (error && error.code !== 'PGRST116') throw error;
+    .eq('month_key', monthKey)
+    .maybeSingle();
+  if (error) throw error;
   return data;
 }
 
-export async function saveBudget(userId: string, monthlyIncome: number) {
+export async function saveBudget(
+  userId: string,
+  monthlyIncome: number,
+  monthKey: string = currentMonthKey()
+) {
   const { data, error } = await supabase
     .from('yayika_budget')
     .upsert(
-      { user_id: userId, monthly_income: monthlyIncome, updated_at: new Date().toISOString() },
-      { onConflict: 'user_id' }
+      {
+        user_id: userId,
+        month_key: monthKey,
+        monthly_income: monthlyIncome,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'user_id,month_key' }
     )
     .select()
     .single();
