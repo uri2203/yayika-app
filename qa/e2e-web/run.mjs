@@ -53,8 +53,8 @@ const ES_MARKERS = ['contraseña', 'correo', 'ingresa', 'entrando', 'ganados', '
 
 const results = [];
 function rec(lang, area, step, ok, detail = '') {
-  results.push({ lang, area, step, ok, detail: String(detail).slice(0, 400) });
-  console.log(`${ok === true ? 'ok  ' : ok === null ? 'info' : 'FAIL'} [${lang}] ${area} · ${step}${detail ? ' — ' + String(detail).slice(0, 200) : ''}`);
+  results.push({ lang, area, step, ok, detail: String(detail).slice(0, 1200) });
+  console.log(`${ok === true ? 'ok  ' : ok === null ? 'info' : 'FAIL'} [${lang}] ${area} · ${step}${detail ? ' — ' + String(detail).slice(0, 600) : ''}`);
 }
 
 async function scanText(page, lang) {
@@ -80,7 +80,7 @@ async function scanText(page, lang) {
       while ((n = walker.nextNode())) {
         const p = n.parentElement;
         if (!p || ['SCRIPT', 'STYLE', 'NOSCRIPT'].includes(p.tagName) || !visible(p)) continue;
-        if (p.closest('[lang]') && p.closest('[lang]').getAttribute('lang') !== lang && p.closest('[lang]') !== document.documentElement) continue;
+        if (p.closest('[lang]') && p.closest('[lang]').getAttribute('lang').slice(0, 2) !== lang && p.closest('[lang]') !== document.documentElement) continue;
         const t = ' ' + n.textContent.replace(/\s+/g, ' ').toLowerCase() + ' ';
         if (t.trim().length < 3) continue;
         for (const m of markers) {
@@ -100,15 +100,17 @@ async function scanText(page, lang) {
 
 function reportScan(lang, area, where, s) {
   if (s.error) { rec(lang, area, `textos en ${where}`, null, s.error); return; }
-  rec(lang, area, `idioma de la página en ${where}`, s.htmlLang === lang, `lang="${s.htmlLang}"`);
+  rec(lang, area, `idioma de la página en ${where}`, String(s.htmlLang || '').slice(0, 2) === lang, `lang="${s.htmlLang}"`);
   if (lang === 'es') return;
   rec(lang, area, `claves traducidas en ${where}`, !s.missingKeys.length && !s.spanishKeys.length, [...s.missingKeys.map((k) => 'falta ' + k), ...s.spanishKeys].join(' | '));
   rec(lang, area, `sin frases en español en ${where}`, !s.spanishText.length, s.spanishText.join(' | '));
 }
 
 function watch(page, bag) {
-  page.on('pageerror', (e) => bag.push('JS: ' + e.message));
-  page.on('console', (m) => { if (m.type() === 'error' && !/favicon|ERR_BLOCKED_BY_CLIENT|net::ERR_ABORTED/.test(m.text())) bag.push('console: ' + m.text()); });
+  const where = () => { try { return new URL(page.url()).pathname; } catch { return '?'; } };
+  page.on('pageerror', (e) => bag.push(`${where()} JS: ${e.message}`));
+  // X-Frame-Options en <meta> no hace nada (GitHub Pages no deja mandar cabeceras); no es falla de la usuaria.
+  page.on('console', (m) => { if (m.type() === 'error' && !/favicon|ERR_BLOCKED_BY_CLIENT|net::ERR_ABORTED|X-Frame-Options may only be set/.test(m.text())) bag.push(`${where()} console: ${m.text()}`); });
 }
 
 async function exists(ctx, url) {
@@ -157,25 +159,18 @@ async function publicPages(browser, lang) {
     if (!ok) { rec(lang, 'sitio', `página ${base}${suf}.html`, base === 'desistir' ? null : false, base === 'desistir' ? 'no está en esta versión' : 'no existe'); continue; }
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
     const hl = await page.evaluate(() => document.documentElement.getAttribute('lang'));
-    rec(lang, 'sitio', `página ${base}${suf}.html en su idioma`, hl === lang, `lang="${hl}"`);
+    rec(lang, 'sitio', `página ${base}${suf}.html en su idioma`, String(hl).slice(0, 2) === lang, `lang="${hl}"`);
     if (base === 'desistir') {
       // Paso 1 y revisión, sin mandar la solicitud real
-      const form = page.locator('form');
-      const inputs = await form.locator('input[name], select[name]').evaluateAll((els) => els.map((e) => e.getAttribute('name')));
-      for (const name of inputs) {
-        const el = form.locator(`[name="${name}"]`);
-        const tag = await el.evaluate((e) => e.tagName + ':' + (e.getAttribute('type') || ''));
-        if (tag.startsWith('SELECT')) await el.selectOption({ index: 1 }).catch(() => {});
-        else if (/email/.test(tag) || name === 'email') await el.fill('qa-e2e@yayika.com');
-        else if (/date/.test(tag)) await el.fill('2026-12-20');
-        else if (/checkbox/.test(tag)) await el.check().catch(() => {});
-        else await el.fill(name === 'name' ? 'Prueba QA' : 'QA-1');
-      }
-      const step1 = form.locator('button[type="submit"], button').first();
-      await step1.click();
-      await page.waitForTimeout(800);
-      const body = await page.locator('body').innerText();
-      rec(lang, 'sitio', 'desistir: muestra la revisión antes de confirmar', /Prueba QA/.test(body), body.slice(0, 160).replace(/\s+/g, ' '));
+      await page.fill('#wdName', 'Prueba QA');
+      await page.fill('#wdEmail', 'qa-e2e@yayika.com');
+      await page.selectOption('#wdProduct', { index: 1 });
+      await page.locator('#wdStep1').click();
+      await page.waitForTimeout(600);
+      const rv = page.locator('#wdReview');
+      const shown = await rv.isVisible();
+      const txt = shown ? (await rv.innerText()).replace(/\s+/g, ' ') : '';
+      rec(lang, 'sitio', 'desistir: muestra la revisión antes de confirmar', shown && /Prueba QA/.test(txt) && await page.locator('#wdConfirm').isVisible(), txt.slice(0, 160));
     }
   }
   // Blog: índice en su idioma y un artículo traducido
@@ -185,9 +180,9 @@ async function publicPages(browser, lang) {
   if (await exists(ctx, post)) {
     await page.goto(post, { waitUntil: 'domcontentloaded', timeout: 45000 });
     const hl2 = await page.evaluate(() => document.documentElement.getAttribute('lang'));
-    rec(lang, 'sitio', 'artículo del blog en su idioma', hl2 === lang, `lang="${hl2}"`);
+    rec(lang, 'sitio', 'artículo del blog en su idioma', String(hl2).slice(0, 2) === lang, `lang="${hl2}"`);
   } else rec(lang, 'sitio', 'artículo del blog en su idioma', null, 'no está en esta versión');
-  rec(lang, 'sitio', 'sin errores de JavaScript', errs.length === 0, [...new Set(errs)].slice(0, 6).join(' | '));
+  rec(lang, 'sitio', 'sin errores de JavaScript', errs.length === 0, [...new Set(errs)].slice(0, 12).join(' | '));
   await ctx.close();
 }
 
@@ -202,14 +197,14 @@ async function portal(browser, lang) {
   await page.goto(`${SITE}/Portales/index.html?lang=${lang}&country=${COUNTRY[lang]}`, { waitUntil: 'networkidle', timeout: 45000 });
   reportScan(lang, 'portal', 'pantalla de entrada', await scanText(page, lang));
   // Login sin datos: el mensaje debe salir en su idioma
-  await page.locator('.btn-login').click();
+  await page.locator('.btn-login:visible').first().click();
   const emptyErr = await page.locator('#loginError').innerText().catch(() => '');
   if (lang !== 'es') rec(lang, 'portal', 'aviso de datos vacíos en su idioma', !/Ingresa|correo|contraseña/i.test(emptyErr), emptyErr);
   await page.fill('#emailInput', EMAIL);
   await page.fill('#passInput', PASSWORD);
   const t0 = Date.now();
-  await page.locator('.btn-login').click();
-  const btnTxt = await page.locator('.btn-login').innerText().catch(() => '');
+  await page.locator('.btn-login:visible').first().click();
+  const btnTxt = await page.locator('.btn-login:visible').first().innerText().catch(() => '');
   if (lang !== 'es') rec(lang, 'portal', 'botón "entrando" en su idioma', !/Entrando/.test(btnTxt), btnTxt);
   try {
     await page.locator('#dashboardScreen').waitFor({ state: 'visible', timeout: 25000 });
@@ -331,7 +326,7 @@ async function portal(browser, lang) {
   }
 
   await page.screenshot({ path: path.join(OUT, `${lang}-portal.png`), fullPage: true });
-  rec(lang, 'portal', 'sin errores de JavaScript', errs.length === 0, [...new Set(errs)].slice(0, 6).join(' | '));
+  rec(lang, 'portal', 'sin errores de JavaScript', errs.length === 0, [...new Set(errs)].slice(0, 12).join(' | '));
   if (dialogs.length) rec(lang, 'portal', 'avisos emergentes', null, dialogs.join(' | '));
   await page.evaluate(() => { if (typeof doLogout === 'function') return doLogout(); }).catch(() => {});
   await ctx.close();

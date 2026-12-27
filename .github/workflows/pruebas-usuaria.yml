@@ -35,7 +35,6 @@ jobs:
           cd web
           git config user.email qa@yayika.com; git config user.name qa
           git fetch -q origin claude/traducciones-blog-modulos claude/lanzamiento-mundial
-          git merge -q --no-edit FETCH_HEAD 2>/dev/null || true
           git merge -q --no-edit origin/claude/traducciones-blog-modulos
           git merge -q --no-edit origin/claude/lanzamiento-mundial
           git log --oneline -3
