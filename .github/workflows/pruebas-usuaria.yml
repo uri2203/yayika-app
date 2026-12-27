@@ -4,7 +4,7 @@ name: Prueba como usuaria (5 idiomas)
 # la cuenta de prueba: check-in, ciclo, un gasto, Laura, retos, exportar datos,
 # permisos y textos sin traducir. Sin compras. Corre en dos versiones:
 #   produccion  -> https://yayika.com tal como está publicado
-#   integracion -> main de uri2203/yayika + PR #12 (blog en 5 idiomas) + PR #14
+#   integracion -> main de uri2203/yayika + PR #12 (blog en 5 idiomas) + PR #14 (al momento de correr)
 #                  (lanzamiento mundial), servido aquí, contra el Supabase real
 # Se lanza al empujar este archivo o qa/e2e-web/.
 on:
