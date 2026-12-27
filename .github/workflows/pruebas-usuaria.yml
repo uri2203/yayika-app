@@ -1,0 +1,68 @@
+name: Prueba como usuaria (5 idiomas)
+
+# Recorre el sitio y el portal como una usuaria real en es, en, pt, fr y de con
+# la cuenta de prueba: check-in, ciclo, un gasto, Laura, retos, exportar datos,
+# permisos y textos sin traducir. Sin compras. Corre en dos versiones:
+#   produccion  -> https://yayika.com tal como está publicado
+#   integracion -> main de uri2203/yayika + PR #12 (blog en 5 idiomas) + PR #14
+#                  (lanzamiento mundial), servido aquí, contra el Supabase real
+# Se lanza al empujar este archivo o qa/e2e-web/.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/pruebas-usuaria.yml'
+      - 'qa/e2e-web/**'
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [produccion, integracion]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sitio a probar
+        if: matrix.version == 'integracion'
+        run: |
+          set -euo pipefail
+          git clone -q https://github.com/uri2203/yayika.git web
+          cd web
+          git config user.email qa@yayika.com; git config user.name qa
+          git fetch -q origin claude/traducciones-blog-modulos claude/lanzamiento-mundial
+          git merge -q --no-edit FETCH_HEAD 2>/dev/null || true
+          git merge -q --no-edit origin/claude/traducciones-blog-modulos
+          git merge -q --no-edit origin/claude/lanzamiento-mundial
+          git log --oneline -3
+          nohup python3 -m http.server 8080 --bind 127.0.0.1 > /tmp/http.log 2>&1 &
+          sleep 2; curl -fsS -o /dev/null http://127.0.0.1:8080/index.html
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Playwright
+        run: |
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i -s playwright@1.49.1
+          npx playwright install --with-deps chromium >/dev/null
+      - name: Recorrido en 5 idiomas
+        env:
+          YAYIKA_TEST_EMAIL: ${{ secrets.YAYIKA_TEST_EMAIL }}
+          YAYIKA_TEST_PASSWORD: ${{ secrets.YAYIKA_TEST_PASSWORD }}
+          SITE: ${{ matrix.version == 'integracion' && 'http://127.0.0.1:8080' || 'https://yayika.com' }}
+          LABEL: ${{ matrix.version }}
+          OUT: qa/results/e2e-web-${{ matrix.version }}
+          NODE_PATH: /tmp/pw/node_modules
+        run: |
+          echo "::add-mask::$YAYIKA_TEST_PASSWORD"
+          cp qa/e2e-web/run.mjs /tmp/pw/run.mjs
+          cd /tmp/pw && node run.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-web-${{ matrix.version }}
+          path: /tmp/pw/qa/results/
+          retention-days: 14
