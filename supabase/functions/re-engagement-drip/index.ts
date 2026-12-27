@@ -33,7 +33,7 @@ const MESSAGES: Record<string, Record<number, ReEngagementMessage>> = {
   },
   fr: {
     1: { title: "💌 On vous manque !", body: "Cela fait 1 jour. Votre série vous attend.", type: "reengagement_day1" },
-    3: { title: "⚠️ Votre progresse refroidit", body: "3 jours d'inactivité. Revenez avant de perdre votre série !", type: "reengagement_day3" },
+    3: { title: "⚠️ Votre progression refroidit", body: "3 jours d'inactivité. Revenez avant de perdre votre série !", type: "reengagement_day3" },
     7: { title: "🚨 Dernière chance", body: "Une semaine d'inactivité. Votre série de {streak} jours est en danger.", type: "reengagement_day7" },
     14: { title: "🌿 Un nouveau départ", body: "Votre corps change chaque jour. Enregistrez et récupérez vos progrès.", type: "reengagement_day14" },
   },

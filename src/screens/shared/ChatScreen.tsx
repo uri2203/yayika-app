@@ -83,11 +83,11 @@ export default function ChatScreen({ navigation }: any) {
         timestamp: new Date(),
       };
       setMessages(prev => [...prev, assistantMsg]);
-    } catch {
+    } catch (e: any) {
       setMessages(prev => [...prev, {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
-        content: t('chat_response_general_2'),
+        content: e?.yayikaConsent ? e.message : t('chat_response_general_2'),
         timestamp: new Date(),
       }]);
     } finally {
