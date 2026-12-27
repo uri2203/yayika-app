@@ -215,7 +215,9 @@ async function portal(browser, lang) {
     await page.locator('#dashboardScreen').waitFor({ state: 'visible', timeout: 25000 });
     rec(lang, 'portal', 'entrar con la cuenta de prueba', true, `${Date.now() - t0} ms`);
   } catch {
-    rec(lang, 'portal', 'entrar con la cuenta de prueba', false, await page.locator('#loginError').innerText().catch(() => ''));
+    const vis = await page.locator('#loginError').isVisible().catch(() => false);
+    const msg = vis ? await page.locator('#loginError').innerText().catch(() => '') : '(sin mensaje visible)';
+    rec(lang, 'portal', 'entrar con la cuenta de prueba', false, `${msg} | errores: ${[...new Set(errs)].slice(0, 8).join(' / ') || 'ninguno'}`);
     await page.screenshot({ path: path.join(OUT, `${lang}-login.png`) });
     await ctx.close(); return;
   }
