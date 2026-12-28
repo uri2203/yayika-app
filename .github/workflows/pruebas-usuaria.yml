@@ -60,6 +60,16 @@ jobs:
           echo "::add-mask::$YAYIKA_TEST_PASSWORD"
           cp qa/e2e-web/run.mjs /tmp/pw/run.mjs
           cd /tmp/pw && node run.mjs
+      - name: Lo que usan la app y el portal, en vivo, en 5 idiomas (solo producción)
+        if: always() && matrix.version == 'produccion'
+        continue-on-error: true
+        env:
+          YAYIKA_TEST_EMAIL: ${{ secrets.YAYIKA_TEST_EMAIL }}
+          YAYIKA_TEST_PASSWORD: ${{ secrets.YAYIKA_TEST_PASSWORD }}
+        run: |
+          echo "::add-mask::$YAYIKA_TEST_PASSWORD"
+          export SUPABASE_ANON_KEY=$(grep -o "eyJ[A-Za-z0-9_.-]*" qa/live-user-sim.mjs | head -1)
+          node qa/e2e-web/live-backend.mjs
       - name: Entrar al portal en varios navegadores (solo producción)
         if: always() && matrix.version == 'produccion'
         env:
