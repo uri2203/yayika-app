@@ -70,6 +70,7 @@ jobs:
         continue-on-error: true
         run: |
           echo "::add-mask::$YAYIKA_TEST_PASSWORD"
+          sudo apt-get update -qq >/dev/null
           cd /tmp/pw && npx playwright install --with-deps firefox webkit >/dev/null
           cp $GITHUB_WORKSPACE/qa/e2e-web/login-browsers.mjs /tmp/pw/login-browsers.mjs
           node login-browsers.mjs
