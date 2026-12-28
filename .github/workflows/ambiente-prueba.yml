@@ -56,7 +56,11 @@ jobs:
       - name: Arrancar Supabase local (base vacía)
         run: |
           cd /tmp/sb
-          supabase start -x studio,imgproxy,vector,logflare,supavisor > /tmp/start.log 2>&1 || { tail -30 /tmp/start.log; exit 1; }
+          for try in 1 2 3; do
+            supabase start -x studio,imgproxy,vector,logflare,supavisor > /tmp/start.log 2>&1 && break
+            echo "intento $try falló: $(grep -m1 -i 'failed' /tmp/start.log)"; supabase stop --no-backup >/dev/null 2>&1 || true; sleep 10
+            [ $try = 3 ] && { tail -30 /tmp/start.log; exit 1; }
+          done
           supabase status -o env > /tmp/sb.env
           echo "Supabase local arriba"
       - name: Base de datos del ambiente de prueba
