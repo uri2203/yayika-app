@@ -48,6 +48,7 @@ jobs:
           set -euo pipefail
           mkdir -p /tmp/sb && cd /tmp/sb
           supabase init --force --with-vscode-settings=false --with-intellij-settings=false >/dev/null 2>&1 || supabase init --force >/dev/null
+          mkdir -p supabase/migrations supabase/functions
           # Las migraciones de la app, en orden (000 borra todo antes de crear).
           cp $GITHUB_WORKSPACE/supabase/migrations/*.sql supabase/migrations/
           # Funciones: primero las del sitio, luego las de la app.
@@ -58,7 +59,8 @@ jobs:
         id: start
         run: |
           cd /tmp/sb
-          supabase start -x studio,imgproxy,vector,logflare,supavisor 2>&1 | tail -40
+          set -o pipefail
+          supabase start -x studio,imgproxy,vector,logflare,supavisor 2>&1 | tail -60
           supabase status -o env > /tmp/sb.env
           grep -E "^(API_URL|ANON_KEY|SERVICE_ROLE_KEY)=" /tmp/sb.env | sed 's/=.*/=…/'
       - name: Errores de migraciones
