@@ -2,7 +2,7 @@
 // en es, en, pt, fr y de, con la cuenta de prueba. Sin compras ni correos.
 // Escribe un registro del ciclo y un gasto de prueba y los borra al final.
 // Exige respuesta 200 (no acepta un 502 como bueno) y que el texto venga en el idioma.
-const SB = 'https://odbhxiymteppgaqqdsoy.supabase.co';
+const SB = process.env.SB_URL || 'https://odbhxiymteppgaqqdsoy.supabase.co';
 const ANON = process.env.SUPABASE_ANON_KEY;
 const EMAIL = process.env.YAYIKA_TEST_EMAIL, PASSWORD = process.env.YAYIKA_TEST_PASSWORD;
 if (!EMAIL || !PASSWORD || !ANON) { console.log('Faltan variables'); process.exit(1); }

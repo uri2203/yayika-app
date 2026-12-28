@@ -246,9 +246,9 @@ async function portal(browser, lang) {
   if (lang !== 'es') rec(lang, 'portal', 'aviso de datos vacíos en su idioma', !/Ingresa|correo|contraseña/i.test(emptyErr), emptyErr);
   await page.waitForTimeout(800);
   await page.locator('#emailInput').click();
-  await page.locator('#emailInput').fill(EMAIL);
+  await page.locator('#emailInput').fill(process.env['YAYIKA_TEST_EMAIL_' + lang.toUpperCase()] || EMAIL);
   await page.locator('#passInput').click();
-  await page.locator('#passInput').fill(PASSWORD);
+  await page.locator('#passInput').fill(process.env['YAYIKA_TEST_PASSWORD_' + lang.toUpperCase()] || PASSWORD);
   const filled = await page.evaluate(() => [document.getElementById('emailInput').value.length, document.getElementById('passInput').value.length, document.querySelectorAll('#emailInput').length]);
   rec(lang, 'portal', 'campos de entrada aceptan lo escrito', filled[0] > 3 && filled[1] > 3, `correo ${filled[0]} car., contraseña ${filled[1]} car., ${filled[2]} campo(s)`);
   const t0 = Date.now();
