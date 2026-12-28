@@ -138,6 +138,39 @@ async function verifyMoodCheckin(session, lang) {
   }
 }
 
+// Recorre las pestañas de abajo como una usuaria: entra a cada una, guarda
+// captura y revisa que no queden textos en español en los otros idiomas.
+const TABS = {
+  es: ['Ciclo', 'Retos', 'Comunidad', 'Finanzas', 'Portal'],
+  en: ['Cycle', 'Challenges', 'Community', 'Finance', 'Portal'],
+  pt: ['Ciclo', 'Desafios', 'Comunidade', 'Finanças', 'Portal'],
+  fr: ['Cycle', 'Défis', 'Communauté', 'Finance', 'Portail'],
+  de: ['Zyklus', 'Herausforderungen', 'Community', 'Finanzen', 'Portal'],
+};
+const ES_ONLY = /\b(Guardar|Racha|Gastos|Ingresos|Presupuesto|Retos|Comunidad|Hidrataci[oó]n|Meditaci[oó]n|Gratitud Activa|Sin Pantallas|Ahorro Semanal|Tu ciclo|Cargando|Hoy)\b/g;
+async function tourTabs(session, lang) {
+  const out = [];
+  for (const label of TABS[lang]) {
+    await dismissDialogs(session);
+    const el = await find(session, 'xpath', `//*[@text="${label}" or @content-desc="${label}" or contains(@content-desc, "${label},")]`, 8000);
+    if (!el) { out.push({ tab: label, ok: false, why: 'no encontré la pestaña' }); continue; }
+    try { await req('POST', `/session/${session}/element/${el}/click`, {}); } catch (e) { out.push({ tab: label, ok: false, why: 'no se pudo tocar' }); continue; }
+    await sleep(5000);
+    await dismissDialogs(session);
+    const src = await req('GET', `/session/${session}/source`).catch(() => '');
+    const xml = typeof src === 'string' ? src : JSON.stringify(src);
+    const safe = label.normalize('NFD').replace(/[^A-Za-z]/g, '');
+    fs.writeFileSync(path.join(OUT, `${lang}-tab-${safe}.xml`), xml);
+    try { const shot = await req('GET', `/session/${session}/screenshot`); fs.writeFileSync(path.join(OUT, `${lang}-tab-${safe}.png`), Buffer.from(String(shot), 'base64')); } catch {}
+    const crashed = /isn't responding|has stopped|keeps stopping|se detuvo|no responde/i.test(xml);
+    const texts = [...xml.matchAll(/text="([^"]+)"/g)].map((m) => m[1]).join(' | ');
+    const es = lang === 'es' ? [] : [...new Set((texts.match(ES_ONLY) || []))].filter((w) => !TABS[lang].includes(w));
+    const errorShown = /Error|error al cargar|No se pudo|Couldn't load|Failed/i.test(texts);
+    out.push({ tab: label, ok: !crashed && !es.length && !errorShown, why: crashed ? 'la app se detuvo' : es.length ? 'en español: ' + es.join(', ') : errorShown ? 'muestra un error' : 'ok' });
+  }
+  return out;
+}
+
 async function dumpDebug(session, lang) {
   try {
     const src = await req('GET', `/session/${session}/source`);
@@ -235,6 +268,12 @@ async function runCase(test) {
       result.moodReason = mood.reason;
       result.ok = mood.ok;
       result.steps.push(mood.ok ? 'mood-ok' : `mood-fail:${mood.reason}`);
+    }
+    if (dashboardLoaded) {
+      const tabs = await tourTabs(session, test.lang);
+      result.tabs = tabs;
+      for (const tb of tabs) result.steps.push(`${tb.tab}:${tb.ok ? 'ok' : tb.why}`);
+      if (tabs.some((tb) => !tb.ok)) result.ok = false;
     }
   } catch (e) {
     result.error = e.message;
