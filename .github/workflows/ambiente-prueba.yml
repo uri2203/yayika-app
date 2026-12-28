@@ -59,31 +59,25 @@ jobs:
           supabase start -x studio,imgproxy,vector,logflare,supavisor > /tmp/start.log 2>&1 || { tail -30 /tmp/start.log; exit 1; }
           supabase status -o env > /tmp/sb.env
           echo "Supabase local arriba"
-      - name: Tipos de la base de producción (solo nombres y tipos, sin datos)
-        env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: |
-          set -euo pipefail
-          curl -fsS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
-            "https://api.supabase.com/v1/projects/odbhxiymteppgaqqdsoy/types/typescript?included_schemas=public" \
-            | jq -r .types > /tmp/types.ts
-          node qa/ambiente/compat-desde-tipos.mjs /tmp/types.ts > /tmp/compat.sql
-      - name: Migraciones del repo + tablas que solo existen en producción
+      - name: Base de datos del ambiente de prueba
         run: |
           DB="docker exec -i supabase_db_sb psql -U postgres -d postgres -q -v ON_ERROR_STOP=1 --single-transaction"
           apply() { $DB < "$1" > /tmp/m.out 2>&1; }
+          # El token de Supabase del repo responde 401, así que el esquema de producción
+          # no se puede leer: las tablas que solo existen allá se arman con lo que usa el código.
+          node qa/ambiente/compat-desde-contrato.mjs qa/contract/contract.json --tablas > /tmp/compat-t.sql
+          node qa/ambiente/compat-desde-contrato.mjs qa/contract/contract.json --columnas > /tmp/compat-c.sql
           FAILED=""
           for f in $(ls supabase/migrations/*.sql | sort | grep -v 000_drop_all); do
             if apply "$f"; then echo "ok    $(basename $f)"; else echo "FALLA $(basename $f): $(grep -m1 ERROR /tmp/m.out)"; FAILED="$FAILED $f"; fi
           done
-          echo "--- tablas y columnas de producción que faltan en las migraciones"
-          apply /tmp/compat.sql && echo "ok    compat" || echo "FALLA compat: $(grep -m1 ERROR /tmp/m.out)"
-          echo "--- segundo intento de las que fallaron"
-          for f in $FAILED; do
-            if apply "$f"; then echo "ok    $(basename $f)"; else echo "FALLA $(basename $f): $(grep -m1 ERROR /tmp/m.out)"; fi
-          done
-          apply /tmp/compat.sql || true
-          docker exec supabase_db_sb psql -U postgres -tAc "notify pgrst, 'reload schema'" >/dev/null
+          apply /tmp/compat-t.sql && echo "ok    tablas que solo existen en producción" || echo "FALLA tablas: $(grep -m1 ERROR /tmp/m.out)"
+          LEFT=""
+          for f in $FAILED; do apply "$f" && echo "ok    $(basename $f) (2o intento)" || LEFT="$LEFT $f"; done
+          apply /tmp/compat-c.sql && echo "ok    columnas que solo existen en producción" || echo "FALLA columnas: $(grep -m1 ERROR /tmp/m.out)"
+          for f in $LEFT; do apply "$f" && echo "ok    $(basename $f) (3er intento)" || echo "FALLA $(basename $f) definitivo: $(grep -m1 ERROR /tmp/m.out)"; done
+          apply qa/ambiente/funciones-produccion.sql && echo "ok    funciones SQL que solo existen en producción (imitadas)" || echo "FALLA funciones: $(grep -m1 ERROR /tmp/m.out)"
+          docker exec supabase_db_sb psql -U postgres -tAc "grant select, insert, update, delete on all tables in schema public to authenticated, service_role; notify pgrst, 'reload schema'" >/dev/null
           echo "tablas en public: $(docker exec supabase_db_sb psql -U postgres -tAc "select count(*) from information_schema.tables where table_schema='public'")"
       - name: Servir las funciones
         run: |
