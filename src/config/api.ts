@@ -1,4 +1,5 @@
 import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase';
+import { ensureConsent, consentText, ConsentRequiredError, Purpose } from '../services/consentService';
 
 const FUNCTIONS_URL = `${SUPABASE_URL}/functions/v1`;
 
@@ -21,15 +22,34 @@ async function callFunction<T = any>(
   if (token) headers['Authorization'] = `Bearer ${token}`;
   else if (requireAuth) throw new Error('Authentication required');
 
-  const res = await fetch(`${FUNCTIONS_URL}/${name}`, {
+  const send = () => fetch(`${FUNCTIONS_URL}/${name}`, {
     method: 'POST',
     headers,
     body: JSON.stringify(body),
   });
 
-  const data = await res.json();
+  let res = await send();
+  let data = await res.json();
+  // Sin el permiso que pide la funcion (IA, salud, finanzas): se le pregunta a
+  // la usuaria y, si lo da, se reintenta una vez.
+  if (res.status === 403 && data?.error === 'consent_required') {
+    const purposes = (Array.isArray(data.purposes) ? data.purposes : ['ia']) as Purpose[];
+    if (await ensureConsent(purposes, true)) {
+      res = await send();
+      data = await res.json();
+    }
+    if (res.status === 403 && data?.error === 'consent_required') {
+      throw new ConsentRequiredError(await consentText(purposes.includes('salud') && !purposes.includes('ia') ? 'need_salud' : 'need_ia'), purposes);
+    }
+  }
   if (!res.ok) throw new Error(data.error || `Function ${name} failed`);
   return data as T;
+}
+
+async function requireHealthConsent() {
+  if (!(await ensureConsent(['salud'], true))) {
+    throw new ConsentRequiredError(await consentText('need_salud'), ['salud']);
+  }
 }
 
 // ──── AI Chat ────────────────────────────────────────
@@ -383,6 +403,7 @@ export async function getCycleLog(userId: string, limit = 28) {
 }
 
 export async function upsertCycleLog(userId: string, logDate: string, entry: Record<string, any>) {
+  await requireHealthConsent();
   const { data: existing } = await supabase
     .from('yayika_cycle_log')
     .select('id')
@@ -552,6 +573,7 @@ export async function getCheckins(userId: string) {
 
 export async function addCheckin(userId: string, type = 'daily', mood?: number, energy?: number, notes?: string) {
   void type;
+  await requireHealthConsent();
   const { data, error } = await supabase
     .from('yayika_cycle_log')
     .insert({ user_id: userId, mood, energy, notes, logged_at: new Date().toISOString() })
@@ -577,6 +599,7 @@ export async function getDailyMood(userId: string) {
 }
 
 export async function upsertDailyMood(userId: string, mood: Record<string, any>) {
+  await requireHealthConsent();
   const today = new Date().toISOString().split('T')[0];
   const { data: existing } = await supabase
     .from('yayika_cycle_log')

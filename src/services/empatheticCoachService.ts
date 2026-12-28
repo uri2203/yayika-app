@@ -150,8 +150,9 @@ export async function getEmpatheticResponse(
   try {
     const res = await aiChat(chatMessages, lang);
     return res.choices?.[0]?.message?.content || getFallbackResponse(lang, mood);
-  } catch {
-    return getFallbackResponse(lang, mood);
+  } catch (e: any) {
+    const fb = getFallbackResponse(lang, mood);
+    return e?.yayikaConsent ? `${e.message}\n\n${fb}` : fb;
   }
 }
 

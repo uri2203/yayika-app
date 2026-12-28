@@ -201,7 +201,9 @@ export interface FutureProjection {
     xp: number;
     badges: number;
     streak: number;
-    message: string;
+    /** Días de racha que perdería; el texto se arma en el idioma de la app. */
+    streak_lost?: number;
+    message?: string;
   };
 }
 

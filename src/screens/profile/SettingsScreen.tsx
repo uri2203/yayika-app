@@ -11,6 +11,7 @@ import { Language } from '../../config/i18n';
 import { typography, spacing, borderRadius } from '../../config/theme';
 import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from '../../config/supabase';
 import Card from '../../components/Card';
+import { loadConsents, setConsents, consentLabel, Purpose } from '../../services/consentService';
 
 const LANGUAGES: { key: Language; label: string }[] = [
   { key: 'es', label: 'Español' },
@@ -35,6 +36,21 @@ export default function SettingsScreen({ navigation }: any) {
   const [emailDigest, setEmailDigest] = useState(true);
   const [showLanguageModal, setShowLanguageModal] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [consents, setConsentState] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (user) loadConsents(true).then(setConsentState).catch(() => {});
+  }, [user]);
+
+  const toggleConsent = async (p: Purpose, value: boolean) => {
+    const prev = consents;
+    setConsentState({ ...consents, [p]: value });
+    const ok = await setConsents({ [p]: value });
+    if (!ok) {
+      setConsentState(prev);
+      Alert.alert(t('common_error'), consentLabel(lang, 'error'));
+    }
+  };
 
   useEffect(() => {
     if (profile) {
@@ -375,6 +391,27 @@ export default function SettingsScreen({ navigation }: any) {
             <Ionicons name="refresh" size={20} color={colors.white} />
             <Text style={[styles.saveButtonText, { color: colors.white }]}>{t('settings_reload') || 'Recargar app'}</Text>
           </TouchableOpacity>
+        </Card>
+
+        <Card style={styles.sectionCard}>
+          <Text style={[styles.sectionTitle, { color: colors.subtleText }]}>{consentLabel(lang, 'title')}</Text>
+          {(['salud', 'ia', 'finanzas', 'marketing'] as Purpose[]).map((p, i, arr) => (
+            <View key={p} style={[styles.menuItem, i === arr.length - 1 ? { borderBottomWidth: 0 } : null]}>
+              <View style={[styles.menuLeft, { flex: 1, paddingRight: spacing.sm }]}>
+                <Ionicons name={p === 'salud' ? 'heart-outline' : p === 'ia' ? 'sparkles-outline' : p === 'finanzas' ? 'wallet-outline' : 'mail-outline'} size={22} color={colors.primary} />
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.menuText, { color: colors.text }]}>{consentLabel(lang, p + '_t')}</Text>
+                  <Text style={{ color: colors.subtleText, fontSize: typography.sizes.sm }}>{consentLabel(lang, p + '_d')}</Text>
+                </View>
+              </View>
+              <Switch
+                value={!!consents[p]}
+                onValueChange={(v) => { void toggleConsent(p, v); }}
+                trackColor={{ false: colors.border, true: colors.primary }}
+                thumbColor={colors.white}
+              />
+            </View>
+          ))}
         </Card>
 
         <Card style={styles.sectionCard}>

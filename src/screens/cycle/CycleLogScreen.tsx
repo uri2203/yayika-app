@@ -164,7 +164,8 @@ export default function CycleLogScreen({ navigation }: any) {
         t('cycle_saved_msg') 
       );
       fetchData();
-    } catch (e) {
+    } catch (e: any) {
+      if (e?.yayikaConsent) { Alert.alert(t('common_error'), e.message); return; }
       Alert.alert(t('common_error') , t('cycle_save_error') );
     } finally {
       setSaving(false);
