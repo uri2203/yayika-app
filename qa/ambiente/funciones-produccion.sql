@@ -104,3 +104,7 @@ INSERT INTO public.yayika_products (name, description, price, category)
 SELECT v.n, v.d, v.p, v.c FROM (VALUES ('Ciclo Productivo', 'Curso de prueba del ambiente', 349, 'course'), ('Guía de finanzas', 'Guía de prueba del ambiente', 99, 'guide')) v(n,d,p,c)
 WHERE NOT EXISTS (SELECT 1 FROM public.yayika_products);
 GRANT EXECUTE ON FUNCTION public.yayika_get_catalog(text), public.yayika_get_my_products(uuid) TO authenticated, anon, service_role;
+
+-- En producción hay 10 retos activos; los 6 de ejemplo de la migración 002 no están.
+UPDATE public.yayika_weekly_challenges SET is_active = false
+WHERE COALESCE(name, title) NOT IN ('Check-in Diario','Hidratacion Perfecta','Meditacion Matutina','Sin Compras Impulsivas','Paso a Paso','Gratitud Activa','Ciclo Consciente','Ahorro Semanal','Sin Pantallas','Reto Comunitario');

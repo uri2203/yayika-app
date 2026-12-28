@@ -225,6 +225,8 @@ async function publicPages(browser, lang) {
     const hl2 = await page.evaluate(() => document.documentElement.getAttribute('lang'));
     rec(lang, 'sitio', 'artículo del blog en su idioma', String(hl2).slice(0, 2) === lang, `lang="${hl2}"`);
   } else rec(lang, 'sitio', 'artículo del blog en su idioma', null, 'no está en esta versión');
+  // Sin sesión, el video privado de un módulo responde 401: es el candado esperado, no un error.
+  for (let i = errs.length - 1; i >= 0; i--) if (/course-content/.test(errs[i]) && /401|token del 401/.test(errs[i])) errs.splice(i, 1);
   rec(lang, 'sitio', 'sin errores de JavaScript', errs.length === 0, [...new Set(errs)].slice(0, 20).join(' | '));
   await ctx.close();
 }
