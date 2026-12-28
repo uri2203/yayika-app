@@ -70,7 +70,7 @@ export default function FutureSelf() {
         <View style={styles.cancelInfo}>
           <Text style={[styles.cancelTitle, { color: colors.error }]}>{t('retention_future_cancel')}</Text>
           <Text style={[styles.cancelMessage, { color: colors.error }]}>
-            {if_cancel?.message || t('retention_future_loss', { xp: 0, days: 0 })}
+            {t('retention_future_loss', { xp: current?.xp ?? 0, days: if_cancel?.streak_lost ?? current?.streak ?? 0 })}
           </Text>
         </View>
       </View>
