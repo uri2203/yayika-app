@@ -91,16 +91,18 @@ jobs:
               try: urllib.request.urlopen(r,timeout=20); return 'SI'
               except urllib.error.HTTPError as e:
                   b=e.read().decode('utf8','ignore'); return f"no({e.code} {b[:90]})"
-          # Retos semanales en produccion (para traducirlos a 5 idiomas)
-          for sel in ['id,title,description,category,is_active','id,name,description,category,is_active']:
-              r=urllib.request.Request(f"{SB}/rest/v1/yayika_weekly_challenges?select={sel}&limit=60",headers={'apikey':ANON,'Authorization':'Bearer '+TOK})
-              try:
-                  rows=json.loads(urllib.request.urlopen(r,timeout=20).read())
-                  print("RETOS",sel,len(rows))
-                  for x in rows: print("RETO",json.dumps(x,ensure_ascii=False))
-                  break
-              except urllib.error.HTTPError as e:
-                  print("RETOS",sel,e.code,e.read().decode('utf8','ignore')[:150])
+          # Lo que devuelve yayika_get_weekly_challenges a la cuenta de prueba (solo nombres)
+          import base64
+          uid=json.loads(base64.urlsafe_b64decode(TOK.split('.')[1]+'=='))['sub']
+          r=urllib.request.Request(f"{SB}/rest/v1/rpc/yayika_get_weekly_challenges",data=json.dumps({'p_user_id':uid}).encode(),method='POST',headers={'apikey':ANON,'Authorization':'Bearer '+TOK,'Content-Type':'application/json'})
+          try:
+              d=json.loads(urllib.request.urlopen(r,timeout=20).read())
+              d=d[0] if isinstance(d,list) and d else d
+              for k in ['available','active','completed']:
+                  for x in (d.get(k) or []):
+                      print("RETO",k,json.dumps({kk:x.get(kk) for kk in ['name','title','description','category','difficulty']},ensure_ascii=False))
+          except urllib.error.HTTPError as e:
+              print("RETOS rpc",e.code,e.read().decode('utf8','ignore')[:200])
           PY
       - uses: actions/upload-artifact@v4
         if: always()
@@ -118,3 +120,4 @@ jobs:
 # sonda 26-dic firmas
 # sonda 28-dic log_date
 # sonda 28-dic retos
+# sonda 28-dic retos rpc
