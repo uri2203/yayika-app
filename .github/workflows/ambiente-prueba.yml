@@ -51,6 +51,7 @@ jobs:
           mkdir -p supabase/migrations supabase/functions
           # Las migraciones de la app, en orden (000 borra todo antes de crear).
           cp $GITHUB_WORKSPACE/supabase/migrations/*.sql supabase/migrations/
+          rm supabase/migrations/000_drop_all.sql  # en una base nueva no hay nada que borrar
           # Funciones: primero las del sitio, luego las de la app.
           cp -r /tmp/web/supabase/functions/* supabase/functions/
           cp -r $GITHUB_WORKSPACE/supabase/functions/* supabase/functions/
@@ -60,7 +61,8 @@ jobs:
         run: |
           cd /tmp/sb
           set -o pipefail
-          supabase start -x studio,imgproxy,vector,logflare,supavisor 2>&1 | tail -60
+          supabase start --debug -x studio,imgproxy,vector,logflare,supavisor > /tmp/start.log 2>&1 || { grep -iE "ERROR|Applying migration|failed" /tmp/start.log | tail -25; exit 1; }
+          tail -20 /tmp/start.log
           supabase status -o env > /tmp/sb.env
           grep -E "^(API_URL|ANON_KEY|SERVICE_ROLE_KEY)=" /tmp/sb.env | sed 's/=.*/=…/'
       - name: Errores de migraciones
