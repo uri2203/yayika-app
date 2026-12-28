@@ -87,6 +87,7 @@ async function scanText(page, lang) {
       while ((n = walker.nextNode())) {
         const p = n.parentElement;
         if (!p || ['SCRIPT', 'STYLE', 'NOSCRIPT'].includes(p.tagName) || !visible(p)) continue;
+        if (p.closest('#communityFeed, #aiChatMessages, .community-post')) continue; // lo escriben las usuarias
         if (p.closest('[lang]') && p.closest('[lang]').getAttribute('lang').slice(0, 2) !== lang && p.closest('[lang]') !== document.documentElement) continue;
         const t = ' ' + n.textContent.replace(/\s+/g, ' ').toLowerCase() + ' ';
         if (t.trim().length < 3) continue;
@@ -149,6 +150,14 @@ async function acceptConsentIfAsked(page, lang, area, bag) {
   return true;
 }
 
+async function dismissCookies(page, lang, area) {
+  const b = page.locator('#yayika-cookie-reject');
+  if (await b.isVisible().catch(() => false)) {
+    await b.click();
+    rec(lang, area, 'aviso de cookies: se puede rechazar lo opcional', !(await page.locator('#yayika-cookie-banner').isVisible().catch(() => false)));
+  }
+}
+
 async function publicPages(browser, lang) {
   const ctx = await browser.newContext({ locale: LOCALE[lang], timezoneId: TZ[lang] });
   const page = await ctx.newPage();
@@ -157,6 +166,7 @@ async function publicPages(browser, lang) {
   // Portada
   await page.goto(`${SITE}/${q}`, { waitUntil: 'networkidle', timeout: 45000 });
   reportScan(lang, 'sitio', 'portada', await scanText(page, lang));
+  await dismissCookies(page, lang, 'sitio');
   const prices = await page.locator('[data-i18n-plan-price]').allInnerTexts();
   if (prices.length) rec(lang, 'sitio', `precios de membresía en la moneda de ${COUNTRY[lang]}`, prices.every((p) => p.startsWith(SYMBOL[lang])), prices.join(' / '));
   const taxNote = page.locator('[data-i18n="price_tax_note"]');
@@ -212,6 +222,7 @@ async function portal(browser, lang) {
   const toast = async () => (await page.locator('#xpToast').isVisible().catch(() => false)) ? await page.locator('#xpToast').innerText() : '';
   await page.goto(`${SITE}/Portales/index.html?lang=${lang}&country=${COUNTRY[lang]}`, { waitUntil: 'networkidle', timeout: 45000 });
   reportScan(lang, 'portal', 'pantalla de entrada', await scanText(page, lang));
+  await dismissCookies(page, lang, 'portal');
   // Login sin datos: el mensaje debe salir en su idioma
   await page.locator('.btn-login:visible').first().click();
   const emptyErr = await page.locator('#loginError').innerText().catch(() => '');
