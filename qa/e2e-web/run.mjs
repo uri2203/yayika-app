@@ -131,6 +131,16 @@ function watch(page, bag) {
     if (/favicon/.test(u.pathname)) return;
     const line = `${where()} HTTP ${r.status()} ${r.request().method()} ${u.host.includes('supabase') ? '' : u.host}${u.pathname}`;
     if (/yayika_consents/.test(u.pathname) && r.status() === 404) consentTableMissing = true;
+    // En el primer 401 de una función, anota qué token mandó la página (sin el token): ¿de usuaria o anónimo?, ¿vencido?
+    if (r.status() === 401 && /functions\/v1/.test(u.pathname) && !page.__jwtNoted) {
+      page.__jwtNoted = true;
+      try {
+        const h = r.request().headers()['authorization'] || '';
+        const p = JSON.parse(Buffer.from((h.split(' ')[1] || '').split('.')[1] || '', 'base64url').toString() || '{}');
+        const now = Math.floor(Date.now() / 1000);
+        bag.push(`${where()} token del 401 en ${u.pathname}: rol=${p.role || '?'} usuaria=${p.sub ? 'sí' : 'no'} emitido hace ${p.iat ? now - p.iat : '?'} s, vence en ${p.exp ? p.exp - now : '?'} s, alg=${(() => { try { return JSON.parse(Buffer.from(h.split(' ')[1].split('.')[0], 'base64url').toString()).alg; } catch { return '?'; } })()}`);
+      } catch (e) { bag.push(`${where()} token del 401: no se pudo leer`); }
+    }
     if (u.host.includes('supabase')) r.text().then((t) => bag.push(`${line} → ${String(t).replace(/\s+/g, ' ').slice(0, 140)}`)).catch(() => bag.push(line));
     else bag.push(line);
   });
