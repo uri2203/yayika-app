@@ -89,3 +89,18 @@ CREATE OR REPLACE FUNCTION public.yayika_process_referral(p_ref_code text, p_ref
 LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$ SELECT $$;
 
 GRANT EXECUTE ON FUNCTION public.yayika_add_xp(uuid, integer), public.yayika_update_streak(uuid), public.yayika_use_freeze(uuid), public.yayika_generate_ref_code(uuid), public.yayika_process_referral(text, uuid) TO authenticated, service_role;
+
+CREATE OR REPLACE FUNCTION public.yayika_get_catalog(p_category text DEFAULT NULL) RETURNS SETOF jsonb
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT to_jsonb(p) FROM yayika_products p WHERE COALESCE(p.is_active, true) AND (p_category IS NULL OR p.category = p_category) ORDER BY p.created_at;
+$$;
+CREATE OR REPLACE FUNCTION public.yayika_get_my_products(p_user_id uuid) RETURNS SETOF jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  RETURN QUERY SELECT to_jsonb(p) FROM yayika_products p JOIN yayika_user_purchases u ON u.product_id::text = p.id::text WHERE u.user_id = p_user_id;
+EXCEPTION WHEN undefined_table OR undefined_column THEN RETURN;
+END $$;
+INSERT INTO public.yayika_products (name, description, price, category)
+SELECT v.n, v.d, v.p, v.c FROM (VALUES ('Ciclo Productivo', 'Curso de prueba del ambiente', 349, 'course'), ('Guía de finanzas', 'Guía de prueba del ambiente', 99, 'guide')) v(n,d,p,c)
+WHERE NOT EXISTS (SELECT 1 FROM public.yayika_products);
+GRANT EXECUTE ON FUNCTION public.yayika_get_catalog(text), public.yayika_get_my_products(uuid) TO authenticated, anon, service_role;
