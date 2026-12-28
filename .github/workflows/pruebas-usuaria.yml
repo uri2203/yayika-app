@@ -4,7 +4,7 @@ name: Prueba como usuaria (5 idiomas)
 # la cuenta de prueba: check-in, ciclo, un gasto, Laura, retos, exportar datos,
 # permisos y textos sin traducir. Sin compras. Corre en dos versiones:
 #   produccion  -> https://yayika.com tal como está publicado
-#   integracion -> main de uri2203/yayika + PR #12 (blog en 5 idiomas) + PR #14 (lo último de cada rama)
+#   integracion -> main de uri2203/yayika + PR #15 (entrar al portal) + PR #12 (blog en 5 idiomas) + PR #14 (lo último de cada rama)
 #                  (lanzamiento mundial), servido aquí, contra el Supabase real
 # Se lanza al empujar este archivo o qa/e2e-web/.
 on:
@@ -34,7 +34,8 @@ jobs:
           git clone -q https://github.com/uri2203/yayika.git web
           cd web
           git config user.email qa@yayika.com; git config user.name qa
-          git fetch -q origin claude/traducciones-blog-modulos claude/lanzamiento-mundial
+          git fetch -q origin claude/arreglo-entrar-portal claude/traducciones-blog-modulos claude/lanzamiento-mundial
+          git merge -q --no-edit origin/claude/arreglo-entrar-portal
           git merge -q --no-edit origin/claude/traducciones-blog-modulos
           git merge -q --no-edit origin/claude/lanzamiento-mundial
           git log --oneline -3
