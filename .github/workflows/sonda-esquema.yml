@@ -80,6 +80,24 @@ jobs:
                   try: j=json.loads(b); print("RPC",f,e.code,j.get('code'),'|',(j.get('message') or '')[:200],'|',(j.get('hint') or '')[:300])
                   except Exception: print("RPC",f,e.code,b[:200])
           PY
+          python3 - <<'PY'
+          import json,os,urllib.request
+          SB=os.environ['SB'];ANON=os.environ['ANON'];TOK=os.environ['TOK']
+          # 28-dic: yayika_get_cycle_day y yayika_calculate_predictions fallan con
+          # 'column "log_date" does not exist'. Se leen del OpenAPI las columnas
+          # reales de las tablas del ciclo y los parametros de esas funciones.
+          r=urllib.request.Request(f"{SB}/rest/v1/",headers={'apikey':ANON,'Authorization':'Bearer '+TOK,'Accept':'application/openapi+json'})
+          spec=json.loads(urllib.request.urlopen(r,timeout=30).read())
+          defs=spec.get('definitions',{})
+          for t in sorted(defs):
+              cols=list(defs[t].get('properties',{}).keys())
+              if 'cycle' in t or 'mood' in t or 'period' in t or 'log_date' in cols:
+                  print("TABLA",t,":",", ".join(cols))
+          for pth,v in spec.get('paths',{}).items():
+              if any(k in pth for k in ['cycle_day','calculate_predictions','cycle_dashboard','phase']):
+                  params=[(p.get('name'),p.get('schema',{}).get('properties') and list(p['schema']['properties'].keys())) for p in v.get('post',{}).get('parameters',[])]
+                  print("RPC",pth,params)
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -94,3 +112,4 @@ jobs:
           retention-days: 3
 # verificacion migraciones 25-dic
 # sonda 26-dic firmas
+# sonda 28-dic log_date
