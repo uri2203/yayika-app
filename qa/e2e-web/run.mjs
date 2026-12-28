@@ -110,7 +110,14 @@ function watch(page, bag) {
   const where = () => { try { return new URL(page.url()).pathname; } catch { return '?'; } };
   page.on('pageerror', (e) => bag.push(`${where()} JS: ${e.message}`));
   // X-Frame-Options en <meta> no hace nada (GitHub Pages no deja mandar cabeceras); no es falla de la usuaria.
-  page.on('console', (m) => { if (m.type() === 'error' && !/favicon|ERR_BLOCKED_BY_CLIENT|net::ERR_ABORTED|X-Frame-Options may only be set/.test(m.text())) bag.push(`${where()} console: ${m.text()}`); });
+  page.on('console', (m) => { if (m.type() === 'error' && !/favicon|ERR_BLOCKED_BY_CLIENT|net::ERR_ABORTED|X-Frame-Options may only be set|Failed to load resource/.test(m.text())) bag.push(`${where()} console: ${m.text()}`); });
+  // Las respuestas con error dicen qué llamada falló (la consola solo dice "Failed to load resource").
+  page.on('response', (r) => {
+    if (r.status() < 400) return;
+    let u; try { u = new URL(r.url()); } catch { return; }
+    if (/favicon/.test(u.pathname)) return;
+    bag.push(`${where()} HTTP ${r.status()} ${r.request().method()} ${u.host.includes('supabase') ? '' : u.host}${u.pathname}${u.searchParams.get('select') ? '?select=' + u.searchParams.get('select').slice(0, 60) : ''}`);
+  });
 }
 
 async function exists(ctx, url) {
@@ -210,7 +217,9 @@ async function portal(browser, lang) {
   const t0 = Date.now();
   await page.locator('.btn-login:visible').first().click();
   const btnTxt = await page.locator('.btn-login:visible').first().innerText().catch(() => '');
-  if (lang !== 'es') rec(lang, 'portal', 'botón "entrando" en su idioma', !/Entrando/.test(btnTxt), btnTxt);
+  const entrandoEs = await page.evaluate(() => (window.I18N || I18N).es.auth_logging_in);
+  const entrandoMine = await page.evaluate((l) => (window.I18N || I18N)[l].auth_logging_in, lang);
+  if (lang !== 'es' && entrandoMine !== entrandoEs) rec(lang, 'portal', 'botón "entrando" en su idioma', btnTxt.trim() !== entrandoEs.trim(), btnTxt);
   try {
     await page.locator('#dashboardScreen').waitFor({ state: 'visible', timeout: 25000 });
     rec(lang, 'portal', 'entrar con la cuenta de prueba', true, `${Date.now() - t0} ms`);
@@ -241,7 +250,7 @@ async function portal(browser, lang) {
     rec(lang, 'portal', 'check-in diario se guarda', true, reward);
     if (lang !== 'es') rec(lang, 'portal', 'recompensa del check-in en su idioma', !/ganados/.test(reward), reward);
   } catch (e) {
-    rec(lang, 'portal', 'check-in diario se guarda', false, (await toast()) || dialogs.slice(-1)[0] || e.message.split('\n')[0]);
+    rec(lang, 'portal', 'check-in diario se guarda', false, (await toast()) || dialogs.slice(-1)[0] || e.message.split('\n').slice(0, 4).join(' ').replace(/\s+/g, ' ').slice(0, 500));
   }
   await page.evaluate(() => { if (typeof closeCheckin === 'function') closeCheckin(); });
   await page.waitForTimeout(600);
@@ -261,7 +270,7 @@ async function portal(browser, lang) {
     const tt = await toast();
     const closed = !(await page.locator('#cycleModal').isVisible());
     rec(lang, 'portal', 'diario del ciclo se guarda', closed && /XP/.test(tt), tt || dialogs.slice(-1)[0] || '');
-  } catch (e) { rec(lang, 'portal', 'diario del ciclo se guarda', false, e.message.split('\n')[0]); }
+  } catch (e) { rec(lang, 'portal', 'diario del ciclo se guarda', false, e.message.split('\n').slice(0, 4).join(' ').replace(/\s+/g, ' ').slice(0, 500)); }
 
   // Un gasto
   try {
@@ -278,7 +287,7 @@ async function portal(browser, lang) {
       try { const r = await supabase.from('yayika_transactions').delete().eq('description', d).select('id'); return r.error ? 'no: ' + r.error.message : `borrados ${r.data?.length ?? 0}`; } catch (e) { return 'no: ' + e.message; }
     }, `qa e2e ${lang}`);
     rec(lang, 'portal', 'borrar el gasto de prueba', null, del);
-  } catch (e) { rec(lang, 'portal', 'registrar un gasto', false, e.message.split('\n')[0]); }
+  } catch (e) { rec(lang, 'portal', 'registrar un gasto', false, e.message.split('\n').slice(0, 4).join(' ').replace(/\s+/g, ' ').slice(0, 500)); }
 
   // Chat con Laura
   try {
@@ -302,13 +311,13 @@ async function portal(browser, lang) {
       const cr = (await page.locator('#aiChatMessages > *').last().innerText()).replace(/\s+/g, ' ');
       rec(lang, 'portal', 'protocolo de crisis da la línea de ayuda', cr.includes(HELPLINE[lang]), cr.slice(0, 160));
     } else rec(lang, 'portal', 'protocolo de crisis', null, 'no está en esta versión');
-  } catch (e) { rec(lang, 'portal', 'Laura responde', false, e.message.split('\n')[0]); }
+  } catch (e) { rec(lang, 'portal', 'Laura responde', false, e.message.split('\n').slice(0, 4).join(' ').replace(/\s+/g, ' ').slice(0, 500)); }
 
   // Retos de la semana
   try {
     const r = await page.evaluate(async () => { try { await loadWeeklyChallenges(); return 'ok'; } catch (e) { return 'error: ' + e.message; } });
     rec(lang, 'portal', 'retos de la semana cargan', r === 'ok', r);
-  } catch (e) { rec(lang, 'portal', 'retos de la semana cargan', false, e.message.split('\n')[0]); }
+  } catch (e) { rec(lang, 'portal', 'retos de la semana cargan', false, e.message.split('\n').slice(0, 4).join(' ').replace(/\s+/g, ' ').slice(0, 500)); }
 
   // Exportar sus datos
   try {
@@ -320,7 +329,7 @@ async function portal(browser, lang) {
       const size = fs.statSync(file).size; fs.unlinkSync(file);
       rec(lang, 'portal', 'exportar mis datos', size > 50, `${size} bytes`);
     } else rec(lang, 'portal', 'exportar mis datos', false, 'no hay botón');
-  } catch (e) { rec(lang, 'portal', 'exportar mis datos', false, (await toast()) || e.message.split('\n')[0]); }
+  } catch (e) { rec(lang, 'portal', 'exportar mis datos', false, (await toast()) || e.message.split('\n').slice(0, 4).join(' ').replace(/\s+/g, ' ').slice(0, 500)); }
 
   // Permisos (si la versión los trae)
   const cs = page.locator('#consentSettings');
@@ -341,8 +350,8 @@ async function portal(browser, lang) {
 
 const browser = await chromium.launch();
 for (const lang of ONLY) {
-  try { await publicPages(browser, lang); } catch (e) { rec(lang, 'sitio', 'recorrido', false, e.message.split('\n')[0]); }
-  try { await portal(browser, lang); } catch (e) { rec(lang, 'portal', 'recorrido', false, e.message.split('\n')[0]); }
+  try { await publicPages(browser, lang); } catch (e) { rec(lang, 'sitio', 'recorrido', false, e.message.split('\n').slice(0, 4).join(' ').replace(/\s+/g, ' ').slice(0, 500)); }
+  try { await portal(browser, lang); } catch (e) { rec(lang, 'portal', 'recorrido', false, e.message.split('\n').slice(0, 4).join(' ').replace(/\s+/g, ' ').slice(0, 500)); }
 }
 await browser.close();
 
