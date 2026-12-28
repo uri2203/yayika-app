@@ -56,3 +56,36 @@ $$;
 
 GRANT EXECUTE ON FUNCTION public.yayika_user_tables(), public.yayika_get_cycle_day(uuid), public.yayika_calculate_predictions(uuid), public.yayika_get_weekly_challenges(uuid) TO authenticated, service_role;
 GRANT SELECT ON public.yayika_weekly_challenges TO authenticated, anon;
+
+-- En producción el ánimo del check-in se guarda como texto ("🌸 Tranquila"); la
+-- migración 001 lo declara entero.
+DO $$ BEGIN ALTER TABLE public.yayika_daily_mood ALTER COLUMN mood TYPE text USING mood::text; EXCEPTION WHEN others THEN NULL; END $$;
+ALTER TABLE public.yayika_daily_mood ADD COLUMN IF NOT EXISTS intention text;
+
+CREATE OR REPLACE FUNCTION public.yayika_add_xp(p_user_id uuid, p_xp integer) RETURNS integer
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE total integer;
+BEGIN
+  INSERT INTO yayika_progress (user_id, xp_total) VALUES (p_user_id, GREATEST(p_xp, 0))
+  ON CONFLICT (user_id) DO UPDATE SET xp_total = COALESCE(yayika_progress.xp_total, 0) + GREATEST(p_xp, 0), updated_at = now()
+  RETURNING xp_total INTO total;
+  UPDATE yayika_progress SET level = total / 100 + 1 WHERE user_id = p_user_id;
+  RETURN total;
+END $$;
+
+CREATE OR REPLACE FUNCTION public.yayika_update_streak(p_user_id uuid) RETURNS void
+LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
+  INSERT INTO yayika_progress (user_id, streak_days) VALUES (p_user_id, 1)
+  ON CONFLICT (user_id) DO UPDATE SET streak_days = COALESCE(yayika_progress.streak_days, 0) + 1, updated_at = now();
+$$;
+
+CREATE OR REPLACE FUNCTION public.yayika_use_freeze(p_user_id uuid) RETURNS boolean
+LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$ SELECT false $$;
+
+CREATE OR REPLACE FUNCTION public.yayika_generate_ref_code(p_user_id uuid) RETURNS text
+LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$ SELECT 'YK' || upper(substr(replace(p_user_id::text, '-', ''), 1, 6)) $$;
+
+CREATE OR REPLACE FUNCTION public.yayika_process_referral(p_ref_code text, p_referred_user_id uuid) RETURNS void
+LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$ SELECT $$;
+
+GRANT EXECUTE ON FUNCTION public.yayika_add_xp(uuid, integer), public.yayika_update_streak(uuid), public.yayika_use_freeze(uuid), public.yayika_generate_ref_code(uuid), public.yayika_process_referral(text, uuid) TO authenticated, service_role;

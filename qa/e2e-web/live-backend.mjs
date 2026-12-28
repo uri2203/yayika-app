@@ -41,6 +41,13 @@ const token = login.json?.access_token, uid = login.json?.user?.id;
 rec('todos', 'entrar con la cuenta de prueba (Supabase Auth en vivo)', !!token, token ? `${login.ms} ms` : `HTTP ${login.status} ${login.text.slice(0, 120)}`);
 if (!token) process.exit(1);
 
+// Como hace una usuaria en el portal: da sus permisos antes de usar las funciones con IA y salud.
+{
+  const rows = ['salud', 'ia', 'finanzas'].map((purpose) => ({ user_id: uid, purpose, granted: true }));
+  const r = await fetch(`${SB}/rest/v1/yayika_consents?on_conflict=user_id,purpose`, { method: 'POST', headers: { apikey: ANON, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(rows) });
+  rec('todos', 'dar permisos de salud, IA y finanzas', r.status < 300 ? true : r.status === 404 ? null : false, r.status === 404 ? 'la tabla de permisos no existe aquí (migración 024 sin aplicar)' : `HTTP ${r.status}`);
+}
+
 for (const lang of LANGS) {
   // Laura
   const chat = await fn('ai-chat', token, { messages: [{ role: 'user', content: ASK[lang] }], lang }, 60000);
