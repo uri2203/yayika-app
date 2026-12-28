@@ -42,7 +42,7 @@ jobs:
           git log --oneline -1
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.8.0
       - name: Proyecto Supabase local
         run: |
           set -euo pipefail
