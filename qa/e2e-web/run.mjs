@@ -366,12 +366,23 @@ async function portal(browser, lang) {
       let exportStatus = 'sin llamada';
       const onResp = (r) => { if (/functions\/v1\/data-export/.test(r.url())) exportStatus = `HTTP ${r.status()}`; };
       page.on('response', onResp);
+      await page.evaluate(() => {
+        if (window.__qaWrapped || typeof window.exportMyData !== 'function') return;
+        window.__qaWrapped = true;
+        const orig = window.exportMyData;
+        window.exportMyData = function (b) { window.__qaExportCalled = true; return orig.apply(this, arguments); };
+        if (window.supabase?.auth?.getSession) {
+          const g = window.supabase.auth.getSession.bind(window.supabase.auth);
+          window.supabase.auth.getSession = async function () { window.__qaExportStep = 'esperando la sesión'; const r = await g(); window.__qaExportStep = 'sesión lista'; return r; };
+        }
+      }).catch(() => {});
       let dl;
       try {
         [dl] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), btn.click()]);
       } catch (e2) {
         page.off('response', onResp);
-        throw new Error(`no hubo descarga en 60 s (data-export: ${exportStatus}; aviso: ${(await toast()) || 'ninguno'})`);
+        const st = await page.evaluate(() => ({ called: !!window.__qaExportCalled, step: window.__qaExportStep || '' })).catch(() => ({}));
+        throw new Error(`no hubo descarga en 60 s (data-export: ${exportStatus}; exportMyData llamada: ${st.called ? 'sí' : 'no'}${st.step ? ', último paso: ' + st.step : ''}; aviso: ${(await toast()) || 'ninguno'}; detalle: ${String(e2.message).split('\n')[0].slice(0, 160)})`);
       }
       page.off('response', onResp);
       const file = path.join(OUT, `${lang}-mis-datos.json`);
