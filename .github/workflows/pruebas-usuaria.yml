@@ -66,13 +66,13 @@ jobs:
           YAYIKA_TEST_EMAIL: ${{ secrets.YAYIKA_TEST_EMAIL }}
           YAYIKA_TEST_PASSWORD: ${{ secrets.YAYIKA_TEST_PASSWORD }}
           SITE: https://yayika.com
-          NODE_PATH: /tmp/pw/node_modules
         continue-on-error: true
         run: |
           echo "::add-mask::$YAYIKA_TEST_PASSWORD"
-          sudo apt-get update -qq >/dev/null
-          cd /tmp/pw && npx playwright install --with-deps firefox webkit >/dev/null
-          cp $GITHUB_WORKSPACE/qa/e2e-web/login-browsers.mjs /tmp/pw/login-browsers.mjs
+          # Playwright reciente para que sepa instalar Firefox y WebKit en esta versión de Ubuntu
+          mkdir -p /tmp/pw2 && cd /tmp/pw2 && npm init -y >/dev/null && npm i -s playwright@latest
+          npx playwright install --with-deps chromium firefox webkit >/dev/null
+          cp $GITHUB_WORKSPACE/qa/e2e-web/login-browsers.mjs /tmp/pw2/login-browsers.mjs
           node login-browsers.mjs
       - uses: actions/upload-artifact@v4
         if: always()
