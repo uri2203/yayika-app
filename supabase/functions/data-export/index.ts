@@ -49,16 +49,30 @@ serve(async (req: Request) => {
 
   const data: Record<string, unknown[]> = {};
   const failed: string[] = [];
-  for (const table of tableNames as string[]) {
-    const { data: rows, error } = await supabase.from(table).select("*").eq("user_id", uid).limit(MAX_ROWS);
-    if (error) { failed.push(table); continue; }
-    if (!rows?.length) continue;
-    const hide = REDACT[table] ?? [];
-    data[table] = rows.map((r: Record<string, unknown>) => {
-      const copy = { ...r };
-      for (const c of hide) if (c in copy) copy[c] = "[oculto]";
-      return copy;
-    });
+  // Se leen varias tablas a la vez: una por una tardaba más de un minuto con
+  // todas las tablas de la usuaria y el botón de descargar parecía no hacer nada.
+  const tables = tableNames as string[];
+  const CONCURRENCY = 10;
+  for (let i = 0; i < tables.length; i += CONCURRENCY) {
+    const batch = tables.slice(i, i + CONCURRENCY);
+    const results = await Promise.all(batch.map(async (table) => {
+      try {
+        const { data: rows, error } = await supabase.from(table).select("*").eq("user_id", uid).limit(MAX_ROWS);
+        return { table, rows, error };
+      } catch (e) {
+        return { table, rows: null, error: e };
+      }
+    }));
+    for (const { table, rows, error } of results) {
+      if (error) { failed.push(table); continue; }
+      if (!rows?.length) continue;
+      const hide = REDACT[table] ?? [];
+      data[table] = rows.map((r: Record<string, unknown>) => {
+        const copy = { ...r };
+        for (const c of hide) if (c in copy) copy[c] = "[oculto]";
+        return copy;
+      });
+    }
   }
 
   const { data: profile } = await supabase.from("yayika_profiles").select("*").eq("id", uid).maybeSingle();
