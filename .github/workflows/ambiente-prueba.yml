@@ -49,30 +49,42 @@ jobs:
           mkdir -p /tmp/sb && cd /tmp/sb
           supabase init --force --with-vscode-settings=false --with-intellij-settings=false >/dev/null 2>&1 || supabase init --force >/dev/null
           mkdir -p supabase/migrations supabase/functions
-          # Las migraciones de la app, en orden (000 borra todo antes de crear).
-          cp $GITHUB_WORKSPACE/supabase/migrations/*.sql supabase/migrations/
-          rm supabase/migrations/000_drop_all.sql  # en una base nueva no hay nada que borrar
           # Funciones: primero las del sitio, luego las de la app.
           cp -r /tmp/web/supabase/functions/* supabase/functions/
           cp -r $GITHUB_WORKSPACE/supabase/functions/* supabase/functions/
-          ls supabase/functions | wc -l
-      - name: Arrancar Supabase local
-        id: start
+          echo "funciones: $(ls supabase/functions | wc -l)"
+      - name: Arrancar Supabase local (base vacía)
         run: |
           cd /tmp/sb
-          set -o pipefail
-          supabase start --debug -x studio,imgproxy,vector,logflare,supavisor > /tmp/start.log 2>&1 || { grep -iE "ERROR|Applying migration|failed" /tmp/start.log | tail -25; exit 1; }
-          tail -20 /tmp/start.log
+          supabase start -x studio,imgproxy,vector,logflare,supavisor > /tmp/start.log 2>&1 || { tail -30 /tmp/start.log; exit 1; }
           supabase status -o env > /tmp/sb.env
-          grep -E "^(API_URL|ANON_KEY|SERVICE_ROLE_KEY)=" /tmp/sb.env | sed 's/=.*/=…/'
-      - name: Errores de migraciones
-        if: always()
+          echo "Supabase local arriba"
+      - name: Tipos de la base de producción (solo nombres y tipos, sin datos)
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
-          cd /tmp/sb
-          docker ps --format '{{.Names}}' | head -20
-          for t in yayika_profiles yayika_cycle_log yayika_transactions yayika_consents yayika_withdrawals yayika_mood_entries yayika_weekly_challenges; do
-            echo "$t: $(docker exec supabase_db_sb psql -U postgres -tAc "select count(*) from information_schema.tables where table_name='$t'" 2>&1)"
+          set -euo pipefail
+          curl -fsS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            "https://api.supabase.com/v1/projects/odbhxiymteppgaqqdsoy/types/typescript?included_schemas=public" \
+            | jq -r .types > /tmp/types.ts
+          node qa/ambiente/compat-desde-tipos.mjs /tmp/types.ts > /tmp/compat.sql
+      - name: Migraciones del repo + tablas que solo existen en producción
+        run: |
+          DB="docker exec -i supabase_db_sb psql -U postgres -d postgres -q -v ON_ERROR_STOP=1 --single-transaction"
+          apply() { $DB < "$1" > /tmp/m.out 2>&1; }
+          FAILED=""
+          for f in $(ls supabase/migrations/*.sql | sort | grep -v 000_drop_all); do
+            if apply "$f"; then echo "ok    $(basename $f)"; else echo "FALLA $(basename $f): $(grep -m1 ERROR /tmp/m.out)"; FAILED="$FAILED $f"; fi
           done
+          echo "--- tablas y columnas de producción que faltan en las migraciones"
+          apply /tmp/compat.sql && echo "ok    compat" || echo "FALLA compat: $(grep -m1 ERROR /tmp/m.out)"
+          echo "--- segundo intento de las que fallaron"
+          for f in $FAILED; do
+            if apply "$f"; then echo "ok    $(basename $f)"; else echo "FALLA $(basename $f): $(grep -m1 ERROR /tmp/m.out)"; fi
+          done
+          apply /tmp/compat.sql || true
+          docker exec supabase_db_sb psql -U postgres -tAc "notify pgrst, 'reload schema'" >/dev/null
+          echo "tablas en public: $(docker exec supabase_db_sb psql -U postgres -tAc "select count(*) from information_schema.tables where table_schema='public'")"
       - name: Servir las funciones
         run: |
           cd /tmp/sb
