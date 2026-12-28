@@ -91,10 +91,16 @@ jobs:
               try: urllib.request.urlopen(r,timeout=20); return 'SI'
               except urllib.error.HTTPError as e:
                   b=e.read().decode('utf8','ignore'); return f"no({e.code} {b[:90]})"
-          tablas=['yayika_cycle_log','yayika_cycle_predictions','yayika_cycle_settings','yayika_cycles','yayika_period_log','yayika_daily_mood','yayika_mood_log','yayika_profiles','yayika_progress']
-          colsx=['id','log_date','logged_at','date','period_start','last_period_start','last_period_date','cycle_length','period_length','cycle_day','phase','flow_intensity','predicted_date','prediction_type','confidence','created_at','user_id']
-          for t in tablas:
-              print("TABLA",t,"|"," ".join(f"{c}={col(t,c)[:3]}" for c in colsx))
+          # Retos semanales en produccion (para traducirlos a 5 idiomas)
+          for sel in ['id,title,description,category,is_active','id,name,description,category,is_active']:
+              r=urllib.request.Request(f"{SB}/rest/v1/yayika_weekly_challenges?select={sel}&limit=60",headers={'apikey':ANON,'Authorization':'Bearer '+TOK})
+              try:
+                  rows=json.loads(urllib.request.urlopen(r,timeout=20).read())
+                  print("RETOS",sel,len(rows))
+                  for x in rows: print("RETO",json.dumps(x,ensure_ascii=False))
+                  break
+              except urllib.error.HTTPError as e:
+                  print("RETOS",sel,e.code,e.read().decode('utf8','ignore')[:150])
           PY
       - uses: actions/upload-artifact@v4
         if: always()
@@ -111,3 +117,4 @@ jobs:
 # verificacion migraciones 25-dic
 # sonda 26-dic firmas
 # sonda 28-dic log_date
+# sonda 28-dic retos
