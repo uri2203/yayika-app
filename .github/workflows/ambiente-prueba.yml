@@ -30,9 +30,10 @@ jobs:
           git merge -q --no-edit origin/claude/permisos-desistimientos
           ls supabase/migrations | tail -3
       - name: Sitio con los PR #15, #12 y #14
+        timeout-minutes: 5
         run: |
           set -euo pipefail
-          git clone -q https://github.com/uri2203/yayika.git /tmp/web
+          git clone -q --filter=blob:none https://github.com/uri2203/yayika.git /tmp/web
           cd /tmp/web
           git config user.email qa@yayika.test; git config user.name qa
           git fetch -q origin claude/arreglo-entrar-portal claude/traducciones-blog-modulos claude/lanzamiento-mundial
