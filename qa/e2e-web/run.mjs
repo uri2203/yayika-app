@@ -353,7 +353,17 @@ async function portal(browser, lang) {
   try {
     const btn = page.locator('button[onclick^="exportMyData"]');
     if (await btn.count()) {
-      const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), btn.click()]);
+      let exportStatus = 'sin llamada';
+      const onResp = (r) => { if (/functions\/v1\/data-export/.test(r.url())) exportStatus = `HTTP ${r.status()}`; };
+      page.on('response', onResp);
+      let dl;
+      try {
+        [dl] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), btn.click()]);
+      } catch (e2) {
+        page.off('response', onResp);
+        throw new Error(`no hubo descarga en 60 s (data-export: ${exportStatus}; aviso: ${(await toast()) || 'ninguno'})`);
+      }
+      page.off('response', onResp);
       const file = path.join(OUT, `${lang}-mis-datos.json`);
       await dl.saveAs(file);
       const size = fs.statSync(file).size; fs.unlinkSync(file);
