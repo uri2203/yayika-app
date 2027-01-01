@@ -127,6 +127,14 @@ jobs:
         run: |
           cp qa/e2e-web/run.mjs /tmp/pw/run.mjs
           cd /tmp/pw && node run.mjs
+      - name: Registro, desistimiento, páginas con sesión y borrar cuenta, en el ambiente propio
+        continue-on-error: true
+        env:
+          SITE: http://127.0.0.1:8080
+        run: |
+          set -a; . /tmp/sb.env; set +a
+          cp qa/ambiente/extra.mjs /tmp/pw/extra.mjs
+          cd /tmp/pw && SB_SERVICE_KEY=$SERVICE_ROLE_KEY node extra.mjs
       - name: Registro de las funciones
         if: always()
         run: grep -iE "error|exception|fail" /tmp/functions.log | grep -v "^\s*$" | sort | uniq -c | sort -rn | head -40 || true
