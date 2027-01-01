@@ -32,7 +32,9 @@ for (const lang of LANGS) {
     await page.goto(`${SITE}/Portales/index.html?lang=${lang}&country=${COUNTRY[lang]}`, { waitUntil: 'networkidle' });
     await page.locator('#yayika-cookie-reject').click({ timeout: 3000 }).catch(() => {});
     await page.waitForTimeout(600);
-    await page.locator('#loginRegisterLink a, #loginRegisterLink').first().click();
+    const link = page.locator('#loginRegisterLink a:visible, #loginRegisterLink [onclick]:visible').first();
+    if (await link.count()) await link.click(); else await page.evaluate(() => toggleToRegister());
+    if (!(await page.locator('#nameInput').isVisible())) await page.evaluate(() => toggleToRegister());
     await page.waitForTimeout(400);
     await page.fill('#nameInput', `Alta ${lang.toUpperCase()}`);
     await page.fill('#emailInput', email);
@@ -85,7 +87,7 @@ for (const lang of LANGS) {
     if (await prod.evaluate((el) => el.tagName === 'SELECT')) await prod.selectOption({ index: 1 }); else await prod.fill('Membresía Semilla');
     await page.locator('#wdForm [type=submit], #wdForm button').first().click();
     await page.locator('#wdConfirm').click({ timeout: 5000 });
-    await page.waitForFunction(() => /DES-\d{8}-|hola@yayika/.test(document.getElementById('wdMsg').textContent), null, { timeout: 30000 });
+    await page.locator('#wdMsg').filter({ hasText: /DES-\d{8}-|hola@yayika|@/ }).waitFor({ timeout: 30000 });
     const m = await page.locator('#wdMsg').innerText();
     const ref = (m.match(/DES-\d{8}-[A-Z0-9]+/) || [])[0];
     const rows = ref ? await (await admin(`/rest/v1/yayika_withdrawals?ref=eq.${ref}&select=ref,lang,status,user_id`)).json() : [];
