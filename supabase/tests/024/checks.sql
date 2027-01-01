@@ -31,6 +31,11 @@ select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000a1'
 select case when (select count(*) from public.yayika_withdrawals) = 1 then 'ok   cada una ve solo sus desistimientos' else 'FAIL' end;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000b2', false);
 select case when (select count(*) from public.yayika_consents) = 0 then 'ok   no ve permisos de otra' else 'FAIL' end;
+reset role;
+select case when public.yayika_user_id_by_email(' B@X.com ') = '00000000-0000-0000-0000-0000000000b2' then 'ok   el correo del desistimiento encuentra su cuenta' else 'FAIL busca cuenta por correo' end;
+set role authenticated;
+do $$ begin perform public.yayika_user_id_by_email('a@x.com'); raise notice 'FAIL usuaria busca cuentas por correo'; exception when insufficient_privilege then raise notice 'ok   nadie más puede buscar cuentas por correo'; end $$;
+reset role;
 set role anon;
 do $$ begin perform 1 from public.yayika_consents; raise notice 'FAIL anon lee permisos'; exception when insufficient_privilege then raise notice 'ok   anónima no lee permisos'; end $$;
 reset role;

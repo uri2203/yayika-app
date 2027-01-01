@@ -115,3 +115,12 @@ revoke insert, update, delete on public.yayika_withdrawals from authenticated;
 drop policy if exists yayika_withdrawals_self_select on public.yayika_withdrawals;
 create policy yayika_withdrawals_self_select on public.yayika_withdrawals
   for select to authenticated using (user_id = auth.uid());
+
+-- Para ligar un desistimiento a la cuenta con el mismo correo. El formulario es
+-- público, así que esto solo lo puede llamar la función withdrawal-request (service_role).
+create or replace function public.yayika_user_id_by_email(p_email text)
+returns uuid language sql stable security definer set search_path = public, auth as $$
+  select id from auth.users where lower(email) = lower(trim(p_email)) limit 1;
+$$;
+revoke all on function public.yayika_user_id_by_email(text) from public, anon, authenticated;
+grant execute on function public.yayika_user_id_by_email(text) to service_role;
