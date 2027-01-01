@@ -56,10 +56,15 @@ for (const lang of LANGS) {
     }
     if (!dash) {
       await page.goto(`${SITE}/Portales/index.html?lang=${lang}&country=${COUNTRY[lang]}`, { waitUntil: 'networkidle' });
-      await page.locator('.btn-login:visible').first().click().catch(() => {});
-      await page.fill('#emailInput', email); await page.fill('#passInput', pass);
-      await page.locator('.btn-login:visible').first().click();
-      await page.locator('#dashboardScreen').waitFor({ state: 'visible', timeout: 20000 });
+      await page.waitForTimeout(1500);
+      if (!(await page.locator('#dashboardScreen').isVisible().catch(() => false))) {
+        // Pantalla de entrar: si quedó en modo registro, se regresa a entrar.
+        if (await page.locator('#nameInput').isVisible().catch(() => false)) await page.evaluate(() => toggleToLogin());
+        await page.locator('#emailInput').waitFor({ state: 'visible', timeout: 10000 });
+        await page.fill('#emailInput', email); await page.fill('#passInput', pass);
+        await page.locator('.btn-login:visible').first().click();
+        await page.locator('#dashboardScreen').waitFor({ state: 'visible', timeout: 20000 });
+      }
     }
     rec(lang, 'la usuaria nueva entra al portal', true);
   } catch (e) { rec(lang, 'registro y entrada de usuaria nueva', false, String(e.message).split('\n')[0]); }
