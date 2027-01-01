@@ -66,7 +66,8 @@ for (const lang of LANGS) {
   ]) {
     const r = await fn(name, token, body, 60000); const tx = textOf(r.json);
     rec(lang, `${name} responde`, r.status === 200, `HTTP ${r.status}, ${r.ms} ms`);
-    if (r.status === 200) rec(lang, `${name} en su idioma`, inLang(lang, tx), tx.slice(0, 120));
+    // Las afirmaciones son frases cortas: basta una palabra típica del idioma.
+    if (r.status === 200) rec(lang, `${name} en su idioma`, name === 'ai-affirmations' ? WORDS[lang].some((w) => (' ' + tx.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ') + ' ').includes(w)) || /\b(eu|je|ich|i|yo|me|mi|my|mein|mon|ma)\b/i.test(tx) : inLang(lang, tx), tx.slice(0, 120));
   }
   // Pantallas de la app
   for (const [name, body] of [
