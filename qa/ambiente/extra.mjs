@@ -117,7 +117,7 @@ for (const lang of LANGS) {
       const u = await (await admin(`/auth/v1/admin/users?page=1&per_page=200`)).json();
       const still = (u.users || []).some((x) => x.email === email);
       rec(lang, 'borrar mi cuenta la elimina de verdad', !still, still ? 'la cuenta sigue existiendo' : 'cuenta borrada');
-    } catch (e) { rec(lang, 'borrar mi cuenta', false, String(e.message).split('\n')[0]); }
+    } catch (e) { rec(lang, 'borrar mi cuenta', false, String(e.message).split('\n').filter((l) => /intercepts|not visible|not stable|Timeout|waiting for/.test(l)).slice(0, 4).join(' / ')); }
   }
   await ctx.close();
 }
