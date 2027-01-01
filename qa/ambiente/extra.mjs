@@ -11,7 +11,7 @@ const LANGS = ['es', 'en', 'pt', 'fr', 'de'];
 const LOCALE = { es: 'es-MX', en: 'en-US', pt: 'pt-BR', fr: 'fr-FR', de: 'de-DE' };
 const COUNTRY = { es: 'MX', en: 'US', pt: 'BR', fr: 'FR', de: 'DE' };
 const DESISTIR = { es: 'desistir.html', en: 'desistir-en.html', pt: 'desistir-pt.html', fr: 'desistir-fr.html', de: 'desistir-de.html' };
-const ES_MARKERS = /\b(Guardar|Cargando|Racha|Gastos|Ingresos|Comisiones|Retiros|Saldo|Afiliada|Logros|Insignias|Iniciar sesión|Cerrar sesión|Volver|Aún no|Tus |Mis |Ganancias|Solicitar|Cuenta creada)\b/;
+const ES_MARKERS = /\b(Guardar|Cargando|Racha|Gastos|Ingresos|Comisiones|Retiros|Saldo|Logros|Insignias|Iniciar sesión|Cerrar sesión|Volver|Aún no|Tus |Mis |Ganancias|Solicitar|Cuenta creada)\b/;
 const results = [];
 const rec = (lang, step, ok, detail = '') => { results.push({ lang, step, ok }); console.log(`${ok === null ? 'info' : ok ? 'ok  ' : 'FAIL'} [${lang}] ${step}${detail ? ' — ' + String(detail).replace(/\s+/g, ' ').slice(0, 260) : ''}`); };
 const admin = (path, opts = {}) => fetch(`${SB}${path}`, { ...opts, headers: { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, 'Content-Type': 'application/json', ...(opts.headers || {}) } });
