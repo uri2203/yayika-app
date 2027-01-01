@@ -111,6 +111,9 @@ for (const lang of LANGS) {
       const modal = page.locator('#yk-consent-modal');
       if (await modal.isVisible().catch(() => false)) { await modal.locator('button').last().click().catch(() => {}); await page.waitForTimeout(800); }
       await page.evaluate(() => document.getElementById('yk-consent-modal')?.remove());
+      // La ventana del check-in del día sale sola a una usuaria nueva: la cierra como lo haría ella.
+      await page.evaluate(() => { if (typeof closeCheckin === 'function') closeCheckin(); });
+      await page.waitForTimeout(500);
       await page.locator('button[onclick^="deleteMyAccount"]').scrollIntoViewIfNeeded();
       await page.locator('button[onclick^="deleteMyAccount"]').click();
       await page.waitForTimeout(6000);
